@@ -5,6 +5,7 @@
   let noteTimer = null;
   let rafOn = false;
   let lastCtxKey = '';
+  let lastTimeTxt = '';
 
   function nowServer() { return Date.now() / 1000 - S.clockSkew; }
 
@@ -47,7 +48,7 @@
     for (let i = 0; i < le; i++) {
       const on = i < done;
       const cur = !isBreak && i === done;
-      dots += `<i class="cd${on ? ' on' : ''}${cur ? ' cur' : ''}"></i>`;
+      dots += `<i class="cd${on ? ' on' : ''}${cur ? ' cur' : ''}"><svg viewBox="0 0 24 24"><path d="M12 1.5C6.6 7.4 5 14 12 22.5C19 14 17.4 7.4 12 1.5Z"/></svg></i>`;
     }
     $('#cycleDots').innerHTML = dots;
     $('#cycleDots').title = `本轮已完成 ${done}/${le} 个番茄`;
@@ -78,7 +79,12 @@
     const rem = remainingNow();
     const total = Math.max(1, t.duration);
     const frac = Math.min(1, Math.max(0, 1 - rem / total));
-    $('#timeText').textContent = mmss(rem);
+    const timeTxt = mmss(rem);
+    if (timeTxt !== lastTimeTxt) {
+      lastTimeTxt = timeTxt;
+      const [mm, ss] = timeTxt.split(':');
+      $('#timeText').innerHTML = `<span class="t-mm">${mm}</span><span class="t-ss">:${ss}</span>`;
+    }
     $('#stateText').textContent = stateLabel(t);
     const ring = $('#ringProg');
     ring.style.strokeDasharray = C.toFixed(1);
@@ -184,6 +190,7 @@
     const bar = $('#goalBar');
     bar.style.width = pct.toFixed(1) + '%';
     bar.parentElement.classList.toggle('done', pct >= 100);
+    bar.parentElement.classList.toggle('zero', pct <= 0.05);
     $('#miniTodayText').textContent = `今日 ${minutes(sec)} 分钟`;
   }
 

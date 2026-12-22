@@ -298,7 +298,7 @@ class PomoApp:
         # Solid window (not transparent): WebView2 repaints a resized transparent window white,
         # which left a white box behind the card. The page draws one rounded card that fills the
         # window and matches this background colour, so no leftover box is left around it.
-        winbg = {"light": "#f3f1ec", "moss": "#0c1014"}.get(settings.get("theme"), "#14161c")
+        winbg = {"light": "#f1efe8", "moss": "#0c1014", "dark": "#0c100f"}.get(settings.get("theme"), "#0c100f")
         self.float_win = webview.create_window(
             "番茄树悬浮窗", url=f"{self.base}/float",
             width=FLOAT_W, height=FLOAT_H, x=max(0, lx), y=y,
@@ -369,7 +369,7 @@ class PomoApp:
             "番茄树 · PomoTree", url=self.base,
             width=1280, height=820, min_size=(MIN_W, MIN_H),
             frameless=True, easy_drag=False, resizable=True,
-            background_color={"light": "#f3f0ea", "moss": "#0c1014"}.get(settings.get("theme"), "#14161c"),
+            background_color={"light": "#f1efe8", "moss": "#0c1014", "dark": "#0c100f"}.get(settings.get("theme"), "#0c100f"),
             shadow=True, js_api=self.api,
         )
         self._float_shown = False

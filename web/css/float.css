@@ -222,3 +222,84 @@ html[data-theme="moss"] .p-btn { background: linear-gradient(150deg, #ff6252, #d
 /* MOSS: 窗框带一点青 */
 html[data-theme="moss"] .shell { border-color: rgba(140, 215, 235, .26); }
 html[data-theme="moss"] .p-title { color: #c7d6e2; }
+
+/* ============ 深夜 · 植物图鉴（悬浮窗） ============ */
+html[data-theme="dark"] {
+  --winbg: #0c100f;
+  --accent: #e2543a;
+  --accent-soft: rgba(226, 84, 58, .14);
+  --green: #7db98d;
+  --red: #e05c4c;
+  --text: #f1e9d9;
+  --text-2: #b0a898;
+  --text-3: #847d6d;
+  --line: rgba(236, 224, 200, .12);
+  --num: "Cambria", "Constantia", Georgia, "Noto Serif SC", serif;
+}
+html[data-theme="dark"] .shell {
+  background: linear-gradient(180deg, #1a221f 0%, #101513 100%);
+  border-radius: 18px;
+  border-color: rgba(236, 224, 200, .14);
+}
+html[data-theme="dark"] .shell.running.focus { border-color: rgba(226, 84, 58, .5); }
+html[data-theme="dark"] .shell.break { border-color: rgba(125, 185, 141, .45); }
+html[data-theme="dark"] .f-time { font-weight: 400; font-size: 26px; letter-spacing: .02em; }
+html[data-theme="dark"] .f-dot { box-shadow: 0 0 0 3px rgba(226, 84, 58, .16); }
+html[data-theme="dark"] .fbtn.primary { background: linear-gradient(150deg, #ea6a4e, #cf452e); box-shadow: 0 6px 16px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .2); }
+html[data-theme="dark"] .fbtn, html[data-theme="dark"] .p-input, html[data-theme="dark"] .p-area, html[data-theme="dark"] .p-preview { background: rgba(240, 230, 210, .05); }
+html[data-theme="dark"] .fbtn:hover { background: rgba(240, 230, 210, .1); }
+html[data-theme="dark"] .p-btn { background: linear-gradient(150deg, #ea6a4e, #cf452e); }
+
+/* ============ 印刷海报 · 白天（悬浮窗） ============ */
+html[data-theme="light"] {
+  --winbg: #f1efe8;
+  --accent: #d9381e;
+  --accent-soft: rgba(217, 56, 30, .10);
+  --green: #1f6f4a;
+  --blue: #1f4f9e;
+  --yellow: #f0b100;
+  --red: #d9381e;
+  --text: #111111;
+  --text-2: #3b3833;
+  --text-3: #766f65;
+  --line: rgba(17, 17, 17, .22);
+  --font: "Helvetica Neue", Arial, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --num: "Helvetica Neue", Arial, "Segoe UI", sans-serif;
+}
+html[data-theme="light"] .shell {
+  background: #f7f5ef; border-radius: 0; border: 2px solid #111;
+}
+html[data-theme="light"] .shell.running.focus { border-color: var(--accent); }
+html[data-theme="light"] .shell.break { border-color: var(--blue); }
+html[data-theme="light"] .pill.break .fr-prog { stroke: var(--blue); }
+html[data-theme="light"] .pill.break .f-dot { background: var(--blue); }
+html[data-theme="light"] .fr-track { stroke: rgba(17, 17, 17, .16); stroke-width: 3; }
+html[data-theme="light"] .fr-prog { stroke-width: 6; stroke-linecap: butt; }
+html[data-theme="light"] .pill.running .fr-prog { filter: none; }
+html[data-theme="light"] .f-time { font-family: var(--num); font-weight: 800; font-size: 27px; letter-spacing: -.04em; }
+html[data-theme="light"] .f-label { font-family: var(--mono, Consolas); font-size: 10px; letter-spacing: .04em; }
+html[data-theme="light"] .f-dot { border-radius: 0; width: 7px; height: 7px; box-shadow: none; }
+html[data-theme="light"] .fbtn { border-radius: 0; background: transparent; border: 1px solid var(--line); }
+html[data-theme="light"] .fbtn:hover { background: var(--text); color: #fff; border-color: var(--text); }
+html[data-theme="light"] .fbtn.primary {
+  width: 38px; height: 38px; border-radius: 0; border: none;
+  background: var(--accent); box-shadow: none;
+}
+html[data-theme="light"] .pill.break .fbtn.primary { background: var(--blue); box-shadow: none; }
+html[data-theme="light"] .fbtn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+html[data-theme="light"] .f-close { border-radius: 0; }
+html[data-theme="light"] .panel { border-top: 1px solid var(--line); }
+html[data-theme="light"] .p-badge {
+  border-radius: 0; background: var(--accent); color: #fff; border: none;
+  font-family: var(--mono, Consolas); font-size: 9.5px; letter-spacing: .06em;
+}
+html[data-theme="light"] .p-title { font-family: var(--mono, Consolas); font-size: 10px; letter-spacing: .1em; }
+html[data-theme="light"] .p-hint { font-family: var(--mono, Consolas); font-size: 9.5px; }
+html[data-theme="light"] .p-input, html[data-theme="light"] .p-area, html[data-theme="light"] .p-preview {
+  border-radius: 0; background: #fbfaf5; border-color: var(--line);
+}
+html[data-theme="light"] .p-row { gap: 0; }
+html[data-theme="light"] .p-btn {
+  border-radius: 0; margin-left: -1px; background: var(--accent); box-shadow: none;
+  font-family: var(--font); font-weight: 700; letter-spacing: .04em;
+}

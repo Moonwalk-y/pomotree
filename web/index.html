@@ -49,6 +49,15 @@
             <div class="cycle" id="cycleDots" title="本轮番茄进度"></div>
           </div>
 
+          <svg class="timer-sprig" viewBox="0 0 200 200" aria-hidden="true">
+            <path class="ts-stem" d="M38 182 C74 154 102 114 130 44"/>
+            <path class="ts-leaf" d="M72 154 C54 142 46 126 46 106 C68 114 82 130 82 146 Z"/>
+            <path class="ts-leaf" d="M86 134 C104 127 124 129 140 142 C120 152 100 152 86 134 Z"/>
+            <path class="ts-leaf" d="M104 104 C86 90 80 72 84 52 C102 64 112 82 104 104 Z"/>
+            <path class="ts-leaf" d="M116 84 C134 78 150 80 164 92 C148 102 128 100 116 84 Z"/>
+            <path class="ts-leaf" d="M126 58 C112 44 110 30 116 14 C132 26 136 42 126 58 Z"/>
+          </svg>
+
           <div class="ring-wrap">
             <svg class="ring" viewBox="0 0 320 320" id="ringSvg">
               <defs>
@@ -62,8 +71,15 @@
                   <stop offset="100%" stop-color="#3a9bff"/>
                 </linearGradient>
               </defs>
-              <circle class="ring-track" cx="160" cy="160" r="140"></circle>
-              <circle class="ring-prog" cx="160" cy="160" r="140" id="ringProg"></circle>
+              <filter id="inkWobble" x="-15%" y="-15%" width="130%" height="130%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.014 0.02" numOctaves="2" seed="11" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="8" xChannelSelector="R" yChannelSelector="G"/>
+              </filter>
+              <circle class="ring-outer" cx="160" cy="160" r="153"></circle>
+              <g class="ring-ink">
+                <circle class="ring-track" cx="160" cy="160" r="140"></circle>
+                <circle class="ring-prog" cx="160" cy="160" r="140" id="ringProg"></circle>
+              </g>
             </svg>
             <div class="ring-center">
               <div class="time" id="timeText">25:00</div>
@@ -124,6 +140,13 @@
         </div>
       </div>
       <div class="stat-cards" id="statCards"></div>
+      <div class="card ring-card">
+        <div class="card-head"><div class="card-title">年轮</div><div class="muted" id="ringLabel"></div></div>
+        <div class="ring-body">
+          <div id="yearRing"></div>
+          <div class="ring-notes" id="ringNotes"></div>
+        </div>
+      </div>
       <div class="grid-2">
         <div class="card chart-card">
           <div class="card-head"><div class="card-title">本周专注</div><div class="muted" id="weekLabel"></div></div>

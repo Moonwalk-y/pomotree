@@ -2,13 +2,24 @@
    One node per note — click a topic (or a row) to open the note. */
 (function () {
   const { $, esc } = UI;
-  const FF = '"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif';
-  const KIND = {
-    root:    { h: 46, maxW: 140, font: `600 15px ${FF}`, padX: 24 },
-    subject: { h: 42, maxW: 220, font: `700 14.5px ${FF}`, padX: 18, extra: 28 },
-    topic:   { h: 40, maxW: 340, font: `600 13.5px ${FF}`, padX: 16, extra: 26 },
-  };
-  const ROW_H = 58, HGAP = 76;
+  const FF = '"Noto Serif SC","Source Han Serif SC","SimSun",Georgia,serif';
+  const LABEL_FONT = `13.5px ${FF}`;
+  const SUBJ_FONT = `700 15.5px ${FF}`;
+  const ROOT_FONT = `700 17px ${FF}`;
+  // 植物图鉴布局：根在最下方，学科是主枝，主题笔记是枝头一片叶子
+  const GEO = { leafGap: 46, subjGap: 112, trunk: 124, branch: 96 };
+  // 主题可用 CSS 变量 --kb-label-ang（斜排标签角度，默认 42）和 --kb-edge（curve|elbow）切换图的样式
+  let LABEL_ANG = 42, COS = Math.cos(LABEL_ANG * Math.PI / 180), SIN = Math.sin(LABEL_ANG * Math.PI / 180);
+  let EDGE = 'curve';
+  function readStyleVars() {
+    const cs = getComputedStyle(document.documentElement);
+    const a = parseFloat(cs.getPropertyValue('--kb-label-ang'));
+    LABEL_ANG = isFinite(a) ? a : 42;
+    COS = Math.cos(LABEL_ANG * Math.PI / 180);
+    SIN = Math.sin(LABEL_ANG * Math.PI / 180);
+    EDGE = (cs.getPropertyValue('--kb-edge').trim() || 'curve');
+  }
+  const MAX_LABEL_PX = 132;
   const collapsed = new Set();
   const mctx = document.createElement('canvas').getContext('2d');
   let view = { k: 1, tx: 24, ty: 24 };
@@ -48,93 +59,155 @@
     return { name: '知识树', kind: 'root', id: 'root', children: subjects };
   }
 
-  // ---------- layout ----------
+  // ---------- layout (botanical plate: root at the bottom, branches grow up) ----------
+  function hashStr(str) {
+    let h = 0;
+    for (let i = 0; i < (str || '').length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+
+  function isFresh(n) {
+    const d = (n.note_updated || n.note_date || '').slice(0, 10);
+    if (!d) return false;
+    const t = new Date().getTime() - 7 * 864e5;
+    const cutoff = new Date(t).toISOString().slice(0, 10);
+    return d >= cutoff;
+  }
+
   function layout(root) {
+    readStyleVars();
     nodeMap = new Map();
     const all = [];
-    let cursor = 0;
+    const subs = root.children || [];
+    const leafY = -(GEO.trunk + GEO.branch);
+    let x = 0;
+    const subjXs = [];
 
-    function dims(n, depth) {
-      const k = KIND[n.kind];
-      const raw = n.kind === 'root' ? '知识树' : (n.name || '');
-      n._raw = raw;
-      n._font = k.font;
-      n._h = k.h;
-      n._depth = depth;
-      let maxText = k.maxW - k.padX * 2 - (k.extra || 0);
-      if (n.kind === 'subject') maxText -= 26;
-      n._label = truncate(raw, Math.max(40, maxText), k.font);
-      let w = tw(n._label, k.font) + k.padX * 2 + (k.extra || 0);
-      if (n.kind === 'subject') w += 26;
-      n._w = Math.max(n.kind === 'root' ? 100 : 64, Math.round(w));
-    }
-
-    function place(n, depth) {
-      dims(n, depth);
-      n._kids = [];
-      if (n.kind !== 'topic' && (forceExpand || !collapsed.has(n.id)) && n.children && n.children.length) n._kids = n.children;
-      if (!n._kids.length) {
-        n._y = cursor;
-        cursor += (n.kind === 'topic' ? ROW_H - 8 : ROW_H);
+    subs.forEach((sub) => {
+      const open = !!(forceExpand || !collapsed.has(sub.id)) && sub.children && sub.children.length;
+      const kids = open ? sub.children : [];
+      sub._kids = kids;
+      sub._open = !!open;
+      if (open) {
+        kids.forEach((t, i) => {
+          t._x = x + i * GEO.leafGap;
+          t._y = leafY;
+          t._depth = 2;
+          t._raw = t.name || '';
+          t._label = truncate(t._raw, MAX_LABEL_PX, LABEL_FONT);
+          t._lw = tw(t._label, LABEL_FONT);
+          t._fresh = isFresh(t);
+          const mid = (kids.length - 1) / 2;
+          t._tilt = mid > 0 ? ((i - mid) / mid) * 17 : 0;
+          all.push(t);
+          nodeMap.set(String(t.id || t.pid), t);
+        });
+        sub._x = (kids[0]._x + kids[kids.length - 1]._x) / 2;
+        x += (kids.length - 1) * GEO.leafGap;
       } else {
-        n._kids.forEach((c) => place(c, depth + 1));
-        n._y = (n._kids[0]._y + n._kids[n._kids.length - 1]._y) / 2;
+        sub._x = x + 30;
+        x += 60;
       }
-      all.push(n);
-    }
-
-    if (root.children.length) place(root, 0);
-
-    const depthMax = [];
-    all.forEach((n) => { depthMax[n._depth] = Math.max(depthMax[n._depth] || 0, n._w); });
-    const depthX = [];
-    let acc = 0;
-    for (let d = 0; d < depthMax.length; d++) { depthX[d] = acc; acc += (depthMax[d] || 0) + HGAP; }
-    all.forEach((n) => { n._x = depthX[n._depth]; });
-
-    let maxX = 0, maxY = -1e9, minY = 1e9;
-    all.forEach((n) => {
-      maxX = Math.max(maxX, n._x + n._w);
-      maxY = Math.max(maxY, n._y + n._h / 2);
-      minY = Math.min(minY, n._y - n._h / 2);
+      sub._y = open ? -GEO.trunk : -58;
+      sub._depth = 1;
+      sub._raw = sub.name || '';
+      sub._font = SUBJ_FONT;
+      sub._count = sub.count != null ? sub.count : ((sub.children || []).length);
+      sub._w = tw(sub._raw, SUBJ_FONT);
+      all.push(sub);
+      nodeMap.set(String(sub.id), sub);
+      subjXs.push(sub._x);
+      x += GEO.subjGap;
     });
-    bounds = { w: maxX, h: Math.max(1, maxY - minY), minY };
-    return { all, minY };
+
+    const rootX = subs.length ? (subs[0]._x + subs[subs.length - 1]._x) / 2 : 0;
+    root._x = rootX;
+    root._y = 0;
+    root._depth = 0;
+    nodeMap.set('__root', root);
+
+    let minX = rootX - 90, maxX = rootX + 90, minY = -10, maxY = 58;
+    subs.forEach((sub) => {
+      minX = Math.min(minX, sub._x - 24);
+      maxX = Math.max(maxX, sub._x + 20 + sub._w + 46);
+      if (!sub._open) minY = Math.min(minY, sub._y - 36);
+      sub._kids.forEach((t) => {
+        minX = Math.min(minX, t._x - 14);
+        const ex = t._x + 4 + t._lw * COS;
+        const ey = t._y - 30 - t._lw * SIN;
+        maxX = Math.max(maxX, ex + 16);
+        minY = Math.min(minY, ey - 14);
+      });
+    });
+    bounds = { w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY), minX, minY };
+    return { all, minY, minX };
   }
 
   // ---------- drawing ----------
-  function nodeSvg(n) {
-    const x = n._x, y = n._y, w = n._w, h = n._h, top = y - h / 2;
-    let inner = '';
-    const dataId = n.id || n.pid;
-    if (n.kind === 'root') {
-      inner += `<rect class="nd-bg" x="${x}" y="${top}" width="${w}" height="${h}" rx="${h / 2}" fill="url(#ndRoot)" filter="url(#ndShadow)"/>`;
-      inner += `<text x="${x + w / 2}" y="${y + 0.5}" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="650" fill="#fff" font-family='${FF}'>${esc(n._label)}</text>`;
-    } else if (n.kind === 'subject') {
-      const c = n.color || '#8b93a7';
-      inner += `<rect class="nd-bg" x="${x}" y="${top}" width="${w}" height="${h}" rx="13" fill="var(--panel-2)" stroke="${esc(c)}" stroke-opacity=".5" stroke-width="1.3" filter="url(#ndShadow)"/>`;
-      inner += `<rect x="${x + 6}" y="${top + 8}" width="5" height="${h - 16}" rx="2.5" fill="${esc(c)}"/>`;
-      inner += `<text x="${x + 18}" y="${y + 0.5}" dominant-baseline="central" font-size="14.5" font-weight="700" fill="var(--text)" font-family='${FF}'>${esc(n._label)}</text>`;
-      inner += `<text x="${x + w - 13}" y="${y + 0.5}" text-anchor="end" dominant-baseline="central" font-size="12" fill="var(--text-3)" font-family="var(--num)">${n.count != null ? n.count : ''}</text>`;
-    } else {
-      // topic = one note; click opens it
-      inner += `<rect class="nd-bg" x="${x}" y="${top}" width="${w}" height="${h}" rx="12" fill="rgba(255,106,77,.09)" stroke="rgba(255,106,77,.5)" stroke-width="1.1" filter="url(#ndShadow)"/>`;
-      inner += `<text x="${x + 16}" y="${y + 0.5}" dominant-baseline="central" font-size="13.5" font-weight="600" fill="var(--text)" font-family='${FF}'>${esc(n._label)}</text>`;
-      inner += `<circle cx="${x + w - 14}" cy="${y}" r="3.6" fill="var(--accent)"/>`;
+  function branchSvg(x1, y1, x2, y2, w, sway, cls) {
+    const midY = (y1 + y2) / 2;
+    const cls2 = `tree-branch${cls ? ' ' + cls : ''}`;
+    if (EDGE === 'elbow') {
+      // 瑞士网格版：正交折线
+      return `<path class="${cls2}" d="M${x1.toFixed(1)} ${y1.toFixed(1)} L${x1.toFixed(1)} ${midY.toFixed(1)} L${x2.toFixed(1)} ${midY.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke-width="${w.toFixed(2)}"/>`;
     }
-    const kids = n.children ? n.children.length : 0;
-    if (kids && n._kids.length === 0 && collapsed.has(n.id) && n.kind === 'subject') {
-      inner += `<circle cx="${x + w + 11}" cy="${y}" r="11" fill="var(--panel-2)" stroke="var(--line-strong)" stroke-width="1"/>`;
-      inner += `<text x="${x + w + 11}" y="${y + 0.5}" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="var(--text-2)" font-family="var(--num)">${kids}</text>`;
-    }
-    return `<g class="tree-node" data-id="${esc(String(dataId))}" data-kind="${n.kind}">${inner}</g>`;
+    const c1x = x1 + sway, c2x = x2 - sway;
+    return `<path class="${cls2}" d="M${x1.toFixed(1)} ${y1.toFixed(1)} C${c1x.toFixed(1)} ${midY.toFixed(1)}, ${c2x.toFixed(1)} ${midY.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke-width="${w.toFixed(2)}"/>`;
   }
 
-  function linkSvg(p, c) {
-    const x1 = p._x + p._w, y1 = p._y, x2 = c._x - 1, y2 = c._y;
-    const dx = Math.max(20, (x2 - x1) * 0.55);
-    const stroke = c.kind === 'subject' ? (c.color || '#8b93a7') : 'rgba(140,150,170,.42)';
-    return `<path d="M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" fill="none" stroke="${esc(stroke)}" stroke-opacity=".55" stroke-width="${c.kind === 'subject' ? 1.6 : 1.2}"/>`;
+  function subjectSvg(n) {
+    const x = n._x, y = n._y;
+    const c = n.color || '#8b93a7';
+    let inner = '';
+    inner += `<circle cx="${x}" cy="${y}" r="9.5" fill="none" stroke="${esc(c)}" stroke-opacity=".35" stroke-width="1"/>`;
+    if (n._open) {
+      inner += `<circle class="tree-subj-dot" cx="${x}" cy="${y}" r="4.2" fill="${esc(c)}"/>`;
+      inner += `<text class="tree-subj-label" x="${x + 14}" y="${y + 1}" dominant-baseline="central">${esc(n._raw)}</text>`;
+      inner += `<text class="tree-subj-count" x="${(x + 14 + n._w + 8).toFixed(1)}" y="${y + 2}" dominant-baseline="central">${n._count} 篇</text>`;
+      const hw = Math.max(60, n._w + 60);
+      inner += `<rect x="${x - 14}" y="${y - 18}" width="${hw}" height="36" fill="transparent"/>`;
+    } else {
+      // 收起：小枝丛 + 数字芽
+      inner += `<path class="tree-branch" d="M${x} ${y - 6} C${x - 4} ${y - 16}, ${x - 10} ${y - 22}, ${x - 17} ${y - 25}" stroke-width="1.3"/>`;
+      inner += `<path class="tree-branch" d="M${x} ${y - 6} C${x} ${y - 18}, ${x} ${y - 24}, ${x} ${y - 28}" stroke-width="1.3"/>`;
+      inner += `<path class="tree-branch" d="M${x} ${y - 6} C${x + 5} ${y - 16}, ${x + 11} ${y - 22}, ${x + 17} ${y - 25}" stroke-width="1.3"/>`;
+      inner += `<circle class="tree-leaf new" cx="${x - 17}" cy="${y - 25}" r="4"/>`;
+      inner += `<circle class="tree-leaf new" cx="${x}" cy="${y - 28}" r="4.6"/>`;
+      inner += `<circle class="tree-leaf new" cx="${x + 17}" cy="${y - 25}" r="4"/>`;
+      inner += `<circle cx="${x}" cy="${y}" r="12.5" fill="var(--panel-2)" stroke="${esc(c)}" stroke-opacity=".85" stroke-width="1.3"/>`;
+      inner += `<text x="${x}" y="${y + 0.5}" text-anchor="middle" dominant-baseline="central" font-size="11.5" fill="var(--text)" font-family="var(--num)" font-weight="600">${n._count}</text>`;
+      inner += `<text class="tree-subj-label" x="${x + 20}" y="${y + 1}" dominant-baseline="central">${esc(n._raw)}</text>`;
+      inner += `<rect x="${x - 18}" y="${y - 32}" width="${n._w + 64}" height="48" fill="transparent"/>`;
+    }
+    return `<g class="tree-node" data-id="${esc(String(n.id))}" data-kind="subject">${inner}</g>`;
+  }
+
+  function leafSvg(n) {
+    const x = n._x, y = n._y;
+    const ang = -LABEL_ANG;
+    const ex = x + 4 + n._lw * COS;
+    const ey = y - 30 - n._lw * SIN;
+    let inner = '';
+    inner += `<rect x="${(x - 12).toFixed(1)}" y="${(ey - 8).toFixed(1)}" width="${(ex - x + 26).toFixed(1)}" height="${(y + 12 - ey + 8).toFixed(1)}" fill="transparent"/>`;
+    inner += `<g class="tree-leaf${n._fresh ? ' new' : ''}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${(n._tilt || 0).toFixed(1)})">
+        <path d="M0 1 C-7.4 -4.5 -8.4 -15.5 0 -25.5 C8.4 -15.5 7.4 -4.5 0 1 Z"/>
+        <path d="M0 1 L0 6" fill="none" stroke="var(--branch)" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M0 -2 L0 -19" fill="none" stroke="rgba(0,0,0,.20)" stroke-width=".8" stroke-linecap="round"/>
+      </g>`;
+    inner += `<text class="leaf-label${n._fresh ? ' new' : ''}" transform="translate(${(x + 3).toFixed(1)}, ${(y - 29).toFixed(1)}) rotate(${ang})">${esc(n._label)}</text>`;
+    return `<g class="tree-node" data-id="${esc(String(n.id || n.pid))}" data-kind="topic">${inner}</g>`;
+  }
+
+  function rootSvg(root) {
+    const x = root._x;
+    let inner = '';
+    inner += `<line x1="${x - 84}" y1="7" x2="${x + 84}" y2="7" stroke="var(--line-strong)" stroke-width="1"/>`;
+    inner += `<path class="tree-branch" d="M${x} 4 C${x - 10} 5, ${x - 22} 9, ${x - 32} 17" stroke-width="1.6"/>`;
+    inner += `<path class="tree-branch" d="M${x} 4 C${x + 12} 6, ${x + 22} 10, ${x + 28} 18" stroke-width="1.6"/>`;
+    inner += `<circle class="tree-root-fruit" cx="${x}" cy="-5" r="6.4"/>`;
+    inner += `<path d="M${x} -11 C${x - 2} -17, ${x - 7} -18, ${x - 11} -16" fill="none" stroke="var(--leaf-old)" stroke-width="1.8" stroke-linecap="round"/>`;
+    inner += `<text class="tree-root-label" x="${x}" y="44" text-anchor="middle">知识树</text>`;
+    return `<g class="tree-node" data-id="__root" data-kind="root">${inner}</g>`;
   }
 
   function autoCollapse() {
@@ -167,18 +240,23 @@
       </div>`;
       return;
     }
-    const { all, minY } = layout(root);
+    layout(root);
+    const subs = root.children || [];
 
-    let svg = `<svg xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="ndRoot" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff8a60"/><stop offset="100%" stop-color="#ff4a3a"/></linearGradient>
-        <filter id="ndShadow" x="-20%" y="-30%" width="140%" height="180%">
-          <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".28"/>
-        </filter>
-      </defs>
-      <g id="treeRoot">`;
-    all.forEach((n) => { (n._kids || []).forEach((c) => { svg += linkSvg(n, c); }); });
-    all.forEach((n) => { svg += nodeSvg(n); nodeMap.set(String(n.id || n.pid), n); });
+    let svg = `<svg xmlns="http://www.w3.org/2000/svg"><g id="treeRoot">`;
+    // branches first: root -> subject (thick, gently swaying), subject -> leaf (thin twigs)
+    subs.forEach((sub) => {
+      const count = sub._count || 1;
+      const w = sub._open ? Math.min(8, 2.2 + count * 0.32) : 2.0;
+      const sway = ((hashStr(sub._raw) % 9) - 4) * 3.2;
+      svg += branchSvg(root._x, -6, sub._x, sub._y, w, sway, 'trunk');
+      sub._kids.forEach((t) => {
+        const sw = ((hashStr(t._raw) % 7) - 3) * 4.5;
+        svg += branchSvg(sub._x, sub._y, t._x, t._y + 6, t._fresh ? 2.1 : 1.5, sw, t._fresh ? 'twig new' : 'twig');
+      });
+    });
+    subs.forEach((sub) => { svg += subjectSvg(sub); sub._kids.forEach((t) => { svg += leafSvg(t); }); });
+    svg += rootSvg(root);
     svg += `</g></svg>`;
     host.innerHTML = svg;
 
@@ -189,12 +267,11 @@
     const host = $('#treeHost');
     if (!host) return;
     const vw = host.clientWidth || 600, vh = host.clientHeight || 420;
-    const pad = 34;
-    const k = Math.max(0.6, Math.min(1.15, Math.min((vw - pad * 2) / bounds.w, (vh - pad * 2) / bounds.h)));
+    const pad = 30;
+    const k = Math.max(0.5, Math.min(1.35, Math.min((vw - pad * 2) / bounds.w, (vh - pad * 2) / bounds.h)));
     view.k = k;
-    view.tx = (vw - bounds.w * k) / 2 + (vw - bounds.w * k > 0 ? 0 : pad);
+    view.tx = (vw - bounds.w * k) / 2 - bounds.minX * k;
     view.ty = (vh - bounds.h * k) / 2 - bounds.minY * k;
-    if (view.tx < 24) view.tx = 24;
     applyView();
   }
 
@@ -477,7 +554,7 @@
       if (!n) return;
       if (n.kind === 'topic') {
         openNote(n);
-      } else if (n.id && (n.children || []).length) {
+      } else if (n.kind === 'subject' && (n.children || []).length) {
         if (collapsed.has(n.id)) collapsed.delete(n.id); else collapsed.add(n.id);
         renderTree(true);
       }
@@ -499,9 +576,9 @@
     ro.observe(host);
 
     $('#treeLegend').innerHTML = `
-      <span class="lg"><i class="sw" style="background:linear-gradient(90deg,#5b9dff,#3ddc97,#a78bfa)"></i>学科</span>
-      <span class="lg"><i class="sw" style="background:var(--accent)"></i>主题 = 一篇笔记，点它看笔记</span>
-      <span class="lg">滚轮缩放 · 拖动平移 · 点学科折叠</span>`;
+      <span class="lg"><i class="sw" style="background:var(--accent)"></i>这周新长的叶子</span>
+      <span class="lg"><i class="sw" style="background:var(--leaf-old)"></i>往期笔记</span>
+      <span class="lg">点叶子看笔记 · 点枝干折叠 · 滚轮缩放拖动</span>`;
   }
 
   function fitIfAuto() {

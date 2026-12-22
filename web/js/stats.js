@@ -62,7 +62,7 @@
     const data = st.week.map((d) => ({ ...d, min: d.sec / 60 }));
     const goalMin = S.today.goal_min || S.settings?.daily_goal_min || 120;
     const maxVal = Math.max(60, ...data.map((d) => d.min));
-    const rawTop = Math.max(maxVal * 1.15, goalMin * 0.6);
+    const rawTop = Math.max(maxVal * 1.15, goalMin * 1.05);   // 让目标线总在坐标范围内
     const mag = Math.pow(10, Math.floor(Math.log10(rawTop)));
     const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((s2) => s2 * mag >= rawTop) || 10;
     const top = step * mag;
@@ -88,8 +88,8 @@
     // goal line
     if (goalMin > 0 && goalMin <= top) {
       const gy = y(goalMin);
-      svg += `<line x1="${padL}" y1="${gy}" x2="${w - padR}" y2="${gy}" stroke="rgba(61,220,151,.5)" stroke-width="1.2" stroke-dasharray="4 4"/>`;
-      svg += `<text x="${w - padR}" y="${gy - 6}" text-anchor="end" font-size="11" fill="rgba(61,220,151,.85)">今日目标 ${goalMin}′</text>`;
+      svg += `<line x1="${padL}" y1="${gy}" x2="${w - padR}" y2="${gy}" stroke="var(--goal-line, rgba(61,220,151,.5))" stroke-width="1.2" stroke-dasharray="4 4"/>`;
+      svg += `<text x="${w - padR}" y="${gy - 6}" text-anchor="end" font-size="11" fill="var(--goal-text, rgba(61,220,151,.85))">今日目标 ${goalMin}′</text>`;
     }
     data.forEach((d, i) => {
       const cx = padL + slot * i + slot / 2;
@@ -257,9 +257,70 @@
       </div>`).join('');
   }
 
+  // ---------- growth rings (one ring = one week, innermost oldest) ----------
+  function renderRings(st) {
+    const host = $('#yearRing');
+    const notes = $('#ringNotes');
+    if (!host) return;
+    const days = st.heatmap || [];
+    const weekMap = new Map();
+    days.forEach((d) => {
+      const dt = new Date(d.date + 'T00:00:00');
+      if (isNaN(dt)) return;
+      const off = (dt.getDay() + 6) % 7;           // Monday = 0
+      const mon = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - off);
+      const key = `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`;
+      const w = weekMap.get(key) || { key, min: 0 };
+      w.min += (d.sec || 0) / 60;
+      weekMap.set(key, w);
+    });
+    let weeks = Array.from(weekMap.values()).sort((a, b) => (a.key < b.key ? -1 : 1));
+    weeks = weeks.slice(-26);
+    const n = weeks.length || 1;
+    const maxMin = Math.max(1, ...weeks.map((w) => w.min));
+    const refMin = Math.max(maxMin, 300);   // 满圈参考：至少 300 分钟/周，数据少时不会一圈就“满”
+    const totalMin = weeks.reduce((a, w) => a + w.min, 0);
+    const activeWeeks = weeks.filter((w) => w.min > 0).length;
+    const best = weeks.reduce((a, w) => (w.min > a.min ? w : a), { key: '', min: 0 });
+
+    const CX = 150, CY = 150, R0 = 52, R1 = 134;
+    const step = n > 1 ? (R1 - R0) / (n - 1) : 0;
+    let svg = `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">`;
+    weeks.forEach((w, i) => {
+      const r = R0 + step * i;
+      const C = 2 * Math.PI * r;
+      const frac = Math.min(1, w.min / refMin);
+      const sw = 1 + 2.4 * frac;
+      const hot = i >= n - 4;
+      svg += `<circle class="yr-track${hot ? ' hot' : ''}" cx="${CX}" cy="${CY}" r="${r.toFixed(2)}" stroke-width="${sw.toFixed(2)}"/>`;
+      if (w.min > 0.01) {
+        const arc = Math.max(0.6, C * frac * 0.84);   // keep a gap so a full-data week still reads as an arc
+        svg += `<circle class="yr-arc ${hot ? 'yr-hot' : 'yr-cold'}" cx="${CX}" cy="${CY}" r="${r.toFixed(2)}" stroke-width="${sw.toFixed(2)}"
+          stroke-dasharray="${arc.toFixed(1)} ${(C - arc).toFixed(1)}" transform="rotate(-90 ${CX} ${CY})"
+          opacity="${hot ? 0.95 : 0.62}"><title>${w.key} 这一周 · ${Math.round(w.min)} 分钟</title></circle>`;
+      }
+    });
+    const hrs = totalMin / 60;
+    svg += `<text class="yr-center-lab" x="${CX}" y="${CY - 12}" text-anchor="middle">累计专注</text>`;
+    svg += `<text class="yr-center-num" x="${CX}" y="${CY + 14}" text-anchor="middle">${hrs >= 100 ? hrs.toFixed(0) : hrs.toFixed(1)}<tspan font-size="11" fill="var(--text-3)"> 小时</tspan></text>`;
+    svg += `<text class="yr-center-lab" x="${CX}" y="${CY + 32}" text-anchor="middle">近 ${n} 周</text>`;
+    svg += `</svg>`;
+    host.innerHTML = svg;
+
+    if ($('#ringLabel')) $('#ringLabel').textContent = `最近 ${n} 周 · 一圈一周`;
+    if (notes) {
+      notes.innerHTML = `
+        <div class="rn-row"><span class="rn-label">有记录的周</span><span class="rn-val">${activeWeeks}<small>/ ${n} 周</small></span></div>
+        <div class="rn-row"><span class="rn-label">最佳一周</span><span class="rn-val">${Math.round(best.min)}<small>分钟 · ${best.key ? best.key.slice(5).replace('-', '/') : '—'}</small></span></div>
+        <div class="rn-row"><span class="rn-label">最长连续</span><span class="rn-val">${st.best_streak || 0}<small>天</small></span></div>
+        <div class="rn-note">每一圈是一周，从里到外由远及近。弧越长、越粗，那一周学得越多；最近四周有记录时用番茄红标出。</div>`;
+    }
+  }
+
   function renderAll() {
     if (!S.stats) return;
     renderCards(S.stats);
+    renderRings(S.stats);
     renderWeek(S.stats);
     renderDonut(S.stats);
     renderHeatmap(S.stats);

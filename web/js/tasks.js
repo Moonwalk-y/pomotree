@@ -54,7 +54,7 @@
         </div>
         <div class="goal-prog">
           <div class="gp-info"><span>任务完成度</span><b>${p}%</b></div>
-          <div class="bar${p >= 100 ? ' done' : ''}"><i style="width:${p}%"></i></div>
+          <div class="bar${p >= 100 ? ' done' : ''}${p <= 0.05 ? ' zero' : ''}"><i style="width:${p}%"></i></div>
         </div>
       </div>`;
     }).join('');
