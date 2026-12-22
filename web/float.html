@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <title>番茄树 · 悬浮窗</title>
+  <link rel="stylesheet" href="/css/float.css">
+</head>
+<body>
+<div class="shell" id="shell">
+  <div class="pill" id="pill">
+    <div class="drag-zone pywebview-drag-region" id="dragZone"></div>
+    <div class="f-ring">
+      <svg viewBox="0 0 48 48" id="fRing">
+        <circle class="fr-track" cx="24" cy="24" r="20"></circle>
+        <circle class="fr-prog" cx="24" cy="24" r="20" id="fProg"></circle>
+      </svg>
+    </div>
+    <div class="f-main" id="fMain" title="点击打开主窗口">
+      <div class="f-time" id="fTime">25:00</div>
+      <div class="f-label" id="fLabel"><i class="f-dot" id="fDot"></i><span id="fLabelText">准备开始 · 专注</span></div>
+    </div>
+    <div class="f-btns">
+      <button class="fbtn primary" id="fToggle" title="开始 / 暂停"></button>
+      <button class="fbtn" id="fSkip" title="跳到下一阶段"></button>
+      <button class="fbtn" id="fNoteBtn" title="随手记：学习内容 / 刚刚完成的关键词（再点一次收起）"></button>
+    </div>
+    <button class="f-close" id="fClose" title="隐藏悬浮窗（可在主窗口重新打开）">×</button>
+  </div>
+
+  <div class="panel" id="panel">
+    <div class="p-block" id="pendBlock" hidden>
+      <div class="p-head">
+        <span class="p-badge">✓ 刚刚完成</span>
+        <span class="p-meta" id="pendMeta"></span>
+        <span class="p-state" id="pendState"></span>
+      </div>
+      <div class="p-row">
+        <div class="p-preview" id="pendNote"></div>
+        <button class="p-btn" id="pendGo">生成笔记</button>
+      </div>
+    </div>
+    <div class="p-block">
+      <div class="p-head">
+        <span class="p-title">本次学习内容</span>
+        <span class="p-hint">与主窗口「学习内容」同步</span>
+        <span class="p-state" id="noteState"></span>
+      </div>
+      <textarea class="p-area" id="fNote" rows="3" placeholder="随手记两句…（# 主题 / - 要点，专注结束后自动进知识树）" spellcheck="false"></textarea>
+    </div>
+  </div>
+</div>
+<script src="/js/icons.js"></script>
+<script src="/js/float.js"></script>
+</body>
+</html>

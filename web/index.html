@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>番茄树 · PomoTree</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ================= 标题栏 ================= -->
+  <header class="titlebar" id="titlebar">
+    <div class="drag-zone pywebview-drag-region" id="dragZone"></div>
+    <div class="brand">
+      <div class="brand-mark" id="brandMark"></div>
+      <div class="brand-text"><b>番茄树</b><span>POMOTREE</span></div>
+    </div>
+    <nav class="tabs" id="nav">
+      <button class="tab active" data-view="focus">专注</button>
+      <button class="tab" data-view="stats">统计</button>
+      <button class="tab" data-view="tasks">任务</button>
+      <button class="tab" data-view="knowledge">知识树</button>
+    </nav>
+    <div class="tb-right">
+      <div class="mini-today" id="miniToday" title="今日专注时长">
+        <i class="dot"></i><span id="miniTodayText">今日 0 分钟</span>
+      </div>
+      <button class="icon-btn" id="btnFloat" title="显示/隐藏悬浮窗"></button>
+      <button class="icon-btn" id="btnSettings" title="设置"></button>
+      <button class="icon-btn" id="btnTheme" title="切换主题"></button>
+      <div class="win-ctrl" id="winCtrl">
+        <button id="btnMin" title="最小化"></button>
+        <button id="btnMax" title="最大化"></button>
+        <button id="btnClose" class="close" title="关闭"></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= 主区域 ================= -->
+  <main class="main" id="main">
+
+    <!-- ---------- 专注 ---------- -->
+    <section class="view active" id="view-focus" data-view="focus">
+      <div class="focus-grid">
+        <div class="card timer-card" id="timerCard">
+          <div class="timer-head">
+            <div class="mode-pill" id="modePill"><i class="mode-dot"></i><span id="modeLabel">专注</span></div>
+            <div class="cycle" id="cycleDots" title="本轮番茄进度"></div>
+          </div>
+
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 320 320" id="ringSvg">
+              <defs>
+                <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ff9466"/>
+                  <stop offset="55%" stop-color="#ff6a4d"/>
+                  <stop offset="100%" stop-color="#ff463a"/>
+                </linearGradient>
+                <linearGradient id="ringGradBreak" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#7af0c0"/>
+                  <stop offset="100%" stop-color="#3a9bff"/>
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="160" cy="160" r="140"></circle>
+              <circle class="ring-prog" cx="160" cy="160" r="140" id="ringProg"></circle>
+            </svg>
+            <div class="ring-center">
+              <div class="time" id="timeText">25:00</div>
+              <div class="state" id="stateText">准备开始</div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="ctl ghost" id="btnReset" title="放弃并重置"></button>
+            <button class="ctl primary" id="btnToggle" title="开始 / 暂停 (空格)"></button>
+            <button class="ctl ghost" id="btnSkip" title="跳到下一阶段"></button>
+          </div>
+
+          <div class="goal-line">
+            <div class="goal-info"><span>今日目标</span><b id="goalText">0 / 120 分钟</b></div>
+            <div class="bar"><i id="goalBar"></i></div>
+          </div>
+        </div>
+
+        <div class="focus-side">
+          <div id="summaryHost"></div>
+          <div class="card ctx-card">
+            <div class="card-head">
+              <div class="card-title">本次专注</div>
+              <div class="muted" id="ctxSaved"></div>
+            </div>
+            <div class="field">
+              <label>学科</label>
+              <div class="chips" id="subjectChips"></div>
+            </div>
+            <div class="field">
+              <label>任务</label>
+              <select id="taskSelect" class="select"><option value="">不关联任务</option></select>
+            </div>
+            <div class="field grow">
+              <label>学习内容 <span class="hint">写关键词 / 摘抄原文 / 记下不懂的问题 → 结束自动生成笔记</span></label>
+              <textarea id="noteInput" spellcheck="false" placeholder="# RUP&#10;- 记下这次学的关键词或要点&#10;> 书上原文照抄在这里&#10;问题：为什么 RUP 要分四个阶段？&#10;（结束后 AI 会把这里整理成详细笔记，挂到知识树上）"></textarea>
+            </div>
+          </div>
+
+          <div class="card today-card">
+            <div class="card-head">
+              <div class="card-title">今日记录 <span class="count" id="todayCount"></span></div>
+              <button class="btn ghost xs" id="btnBackfill2">补录</button>
+            </div>
+            <div class="today-list" id="todayList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 统计 ---------- -->
+    <section class="view" id="view-stats" data-view="stats">
+      <div class="page-head">
+        <div>
+          <h1>成长统计</h1>
+          <p class="sub" id="statsSub">—</p>
+        </div>
+      </div>
+      <div class="stat-cards" id="statCards"></div>
+      <div class="grid-2">
+        <div class="card chart-card">
+          <div class="card-head"><div class="card-title">本周专注</div><div class="muted" id="weekLabel"></div></div>
+          <div id="weekChart" class="chart"></div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-head"><div class="card-title">学科分布</div><div class="muted">累计时长</div></div>
+          <div class="donut-wrap">
+            <div id="donut" class="donut"></div>
+            <div class="legend" id="donutLegend"></div>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2 bottom-grid">
+        <div class="card heat-card">
+          <div class="card-head"><div class="card-title">学习热力图</div><div class="muted" id="heatLabel">最近 17 周</div></div>
+          <div id="heatmap" class="heatmap"></div>
+        </div>
+        <div class="card mile-card">
+          <div class="card-head"><div class="card-title">成长足迹</div><div class="muted">一路攒下来的</div></div>
+          <div id="milestones" class="milestones"></div>
+        </div>
+      </div>
+      <div class="card recent-card">
+        <div class="card-head"><div class="card-title">最近记录</div><button class="btn ghost sm" id="btnBackfill">＋ 补录一段</button></div>
+        <div id="recentTable" class="recent-table"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 任务 ---------- -->
+    <section class="view" id="view-tasks" data-view="tasks">
+      <div class="tasks-grid">
+        <div class="col-goals">
+          <div class="col-head">
+            <h2>目标</h2>
+            <button class="btn ghost sm" id="btnAddGoal">＋ 新目标</button>
+          </div>
+          <div id="goalFormHost"></div>
+          <div id="goalList" class="goal-list"></div>
+        </div>
+        <div class="col-tasks">
+          <div class="col-head">
+            <div class="seg" id="taskSeg">
+              <button class="active" data-tab="open">进行中</button>
+              <button data-tab="done">已完成</button>
+            </div>
+            <button class="btn primary sm" id="btnAddTask">＋ 新任务</button>
+          </div>
+          <div id="taskFormHost"></div>
+          <div id="taskList" class="task-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 知识树 ---------- -->
+    <section class="view" id="view-knowledge" data-view="knowledge">
+      <div class="k-head">
+        <div class="k-title">
+          <h1>知识树</h1>
+          <p class="sub">每个主题一篇笔记，点开就能复习</p>
+        </div>
+        <div class="k-stats" id="kStats"></div>
+        <div class="k-actions">
+          <div class="search"><span id="kSearchIcon"></span><input id="kSearch" placeholder="搜索笔记"></div>
+          <button class="btn ai sm" id="btnAI" title="把今天还没生成笔记的学习内容补生成详细笔记">✦ 生成今日笔记</button>
+          <button class="btn ghost sm" id="btnSync" title="把知识树和今日日志写入 Obsidian 仓库">同步 Obsidian</button>
+        </div>
+      </div>
+      <div class="k-grid">
+        <div class="card k-canvas-card">
+          <div id="treeHost" class="tree-host"></div>
+          <div class="tree-tools">
+            <button data-zoom="in" title="放大">＋</button>
+            <button data-zoom="out" title="缩小">－</button>
+            <button data-zoom="fit" title="适应窗口">适应</button>
+          </div>
+          <div class="tree-legend" id="treeLegend"></div>
+        </div>
+        <div class="card k-list-card">
+          <div class="card-head"><div class="card-title">笔记清单</div><div class="muted" id="kListCount"></div></div>
+          <div class="chips sm" id="kFilter"></div>
+          <div id="kList" class="k-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modalHost"></div>
+  <div id="toastHost" class="toast-host"></div>
+</div>
+
+<script src="/js/icons.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/timer.js"></script>
+<script src="/js/stats.js"></script>
+<script src="/js/tasks.js"></script>
+<script src="/js/knowledge.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

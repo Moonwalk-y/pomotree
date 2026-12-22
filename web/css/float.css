@@ -1,0 +1,224 @@
+:root {
+  color-scheme: dark;
+  --accent: #ff6a4d;
+  --accent-soft: rgba(255, 106, 77, .14);
+  --green: #3ddc97;
+  --red: #ff5d5d;
+  --text: #eef0f6;
+  --text-2: #a2a9ba;
+  --text-3: #6a7183;
+  --winbg: #14161c;            /* solid window background = card bottom colour, no white flash */
+  --line: rgba(255, 255, 255, .09);
+  --font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --num: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --winbg: #f3f1ec;
+  --text: #201c17;
+  --text-2: #5e5851;
+  --text-3: #9b9389;
+  --line: rgba(30, 25, 18, .12);
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%;
+  background: var(--winbg);
+  overflow: hidden;
+  font-family: var(--font);
+  color: var(--text);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; border: none; background: none; padding: 0; cursor: pointer; }
+input, textarea { font: inherit; color: inherit; user-select: text; }
+svg { display: block; }
+
+/* ================= one solid card that fills the whole window ================= */
+.shell {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  border-radius: 22px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #20242f 0%, #15171e 100%);
+  border: 1px solid var(--line);
+  transition: box-shadow .3s, border-color .3s;
+}
+html[data-theme="light"] .shell {
+  background: linear-gradient(180deg, #ffffff 0%, #f6f4f0 100%);
+}
+.shell.break { border-color: rgba(61, 220, 151, .40); }
+.shell.running.focus { border-color: rgba(255, 106, 77, .45); }
+
+/* ---------- top row: timer + controls ---------- */
+.pill {
+  position: relative;
+  flex: 0 0 88px; height: 88px;
+  display: flex; align-items: center; gap: 11px;
+  padding: 0 12px 0 14px;
+}
+.drag-zone { position: absolute; inset: 0; z-index: 0; }
+/* NOTE: keep .f-close out of this rule — otherwise it loses position:absolute and becomes a
+   flex item sitting right next to the ✎ button (an invisible click target that hid the widget). */
+.pill > *:not(.drag-zone):not(.f-close) { position: relative; z-index: 1; }
+
+.f-ring { width: 46px; height: 46px; flex: 0 0 46px; }
+.f-ring svg { width: 100%; height: 100%; }
+.fr-track { fill: none; stroke: rgba(255, 255, 255, .13); stroke-width: 5; }
+html[data-theme="light"] .fr-track { stroke: rgba(30, 25, 18, .1); }
+.fr-prog {
+  fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round;
+  transform: rotate(-90deg); transform-origin: 24px 24px;
+  transition: stroke-dashoffset .3s linear, stroke .3s;
+}
+.pill.break .fr-prog { stroke: var(--green); }
+.pill.running .fr-prog { filter: drop-shadow(0 0 5px rgba(255, 100, 70, .55)); }
+.pill.break.running .fr-prog { filter: drop-shadow(0 0 5px rgba(61, 220, 151, .5)); }
+
+.f-main { flex: 1 1 auto; min-width: 0; cursor: pointer; padding: 2px 0; }
+.f-time {
+  font-family: var(--num); font-size: 25px; font-weight: 600; letter-spacing: .5px;
+  line-height: 1.05; font-variant-numeric: tabular-nums;
+}
+.f-label { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.f-label #fLabelText { overflow: hidden; text-overflow: ellipsis; }
+.f-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; }
+.pill.break .f-dot { background: var(--green); }
+.pill.running .f-dot { animation: blink 1.6s ease-in-out infinite; }
+.pill.paused .f-dot { background: var(--text-3); animation: none; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+.f-btns { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+.fbtn {
+  width: 30px; height: 30px; border-radius: 10px;
+  display: grid; place-items: center;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, .055);
+  transition: background .16s, color .16s, transform .12s;
+}
+html[data-theme="light"] .fbtn { background: rgba(30, 25, 18, .05); }
+.fbtn:hover { background: rgba(255, 255, 255, .1); color: var(--text); }
+html[data-theme="light"] .fbtn:hover { background: rgba(30, 25, 18, .09); }
+.fbtn:active { transform: scale(.94); }
+.fbtn svg { width: 14px; height: 14px; }
+.fbtn.active { background: var(--accent-soft); color: #ffb09d; }
+html[data-theme="light"] .fbtn.active { color: #d2401f; }
+.fbtn.primary {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(145deg, #ff8259, #ff4837);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(255, 80, 58, .38), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+.pill.break .fbtn.primary { background: linear-gradient(145deg, #5fe3ad, #2fa9e8); box-shadow: 0 6px 16px rgba(50, 190, 170, .35), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.fbtn.primary svg { width: 16px; height: 16px; }
+
+.f-close {
+  position: absolute; top: 4px; right: 6px; z-index: 3;
+  width: 16px; height: 16px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 12px; line-height: 1; color: var(--text-3);
+  background: rgba(255, 255, 255, .06);
+  opacity: 0; pointer-events: none;
+  transition: opacity .18s, background .18s, color .18s;
+}
+.pill:hover .f-close { opacity: 1; pointer-events: auto; }
+.f-close:hover { background: #e5484d; color: #fff; }
+
+/* ---------- note panel (same card, below the pill row) ---------- */
+.panel {
+  position: relative;
+  flex: 1 1 auto; min-height: 0;
+  display: none; flex-direction: column; gap: 9px;
+  padding: 6px 12px 12px;
+  border-top: 1px solid var(--line);
+  overflow-y: auto;
+}
+body.expanded .panel { display: flex; }
+
+.p-block { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+.p-block[hidden] { display: none; }
+.p-head { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--text-3); min-height: 16px; }
+.p-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .04em;
+  color: #ffb09d; background: var(--accent-soft);
+  border: 1px solid rgba(255, 106, 77, .3);
+  padding: 1px 7px; border-radius: 99px; flex: 0 0 auto;
+}
+html[data-theme="light"] .p-badge { color: #d2401f; }
+.p-title { font-size: 11.5px; font-weight: 600; color: var(--text-2); flex: 0 0 auto; }
+.p-hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); font-size: 10.5px; }
+.p-meta { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.p-state { flex: 0 0 auto; color: var(--green); font-size: 10.5px; white-space: nowrap; }
+
+.p-row { display: flex; gap: 6px; }
+.p-input, .p-area {
+  width: 100%; background: rgba(255, 255, 255, .05);
+  border: 1px solid var(--line); border-radius: 10px;
+  color: var(--text); font-size: 12.5px; padding: 7px 9px; outline: none;
+  transition: border-color .16s, box-shadow .16s;
+}
+html[data-theme="light"] .p-input, html[data-theme="light"] .p-area { background: rgba(30, 25, 18, .04); }
+.p-input::placeholder, .p-area::placeholder { color: var(--text-3); }
+.p-input:focus, .p-area:focus {
+  border-color: rgba(255, 106, 77, .55);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.p-input { height: 30px; }
+.p-preview { flex: 1 1 auto; min-width: 0; height: 30px; display: block; line-height: 28px;
+  font-size: 12px; color: var(--text-3); background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--line); border-radius: 10px; padding: 0 9px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-area { height: 72px; resize: none; line-height: 1.55; }
+.p-btn {
+  height: 30px; padding: 0 12px; border-radius: 9px; flex: 0 0 auto;
+  background: linear-gradient(145deg, #ff8259, #ff4837); color: #fff;
+  font-size: 12px; font-weight: 600;
+  box-shadow: 0 5px 12px rgba(255, 80, 58, .32);
+  transition: filter .15s, transform .12s;
+}
+.p-btn:hover { filter: brightness(1.06); }
+.p-btn:active { transform: translateY(1px); }
+.p-btn:disabled { opacity: .55; pointer-events: none; }
+
+
+/* ============ 外观：流浪地球 2 · MOSS（悬浮窗） ============ */
+html[data-theme="moss"] {
+  --winbg: #0c1014;
+  --accent: #ff4a3c;
+  --green: #4fe0cd;
+  --red: #ff4a3c;
+  --text: #e9eff4;
+  --text-2: #a7b6c2;
+  --text-3: #74828e;
+  --line: rgba(150, 190, 215, .16);
+  --accent-soft: rgba(255, 74, 60, .16);
+}
+html[data-theme="moss"] .shell { background: linear-gradient(180deg, #242d35 0%, #12171c 100%); }
+html[data-theme="moss"] .shell.break { border-color: rgba(105, 212, 230, .45); }
+html[data-theme="moss"] .shell.running.focus { border-color: rgba(255, 90, 70, .55); }
+html[data-theme="moss"] .fr-track { stroke: rgba(150, 190, 215, .16); }
+html[data-theme="moss"] .fbtn { background: rgba(150, 190, 215, .07); }
+html[data-theme="moss"] .fbtn:hover { background: rgba(150, 190, 215, .13); }
+html[data-theme="moss"] .fbtn.active { color: #ffa295; }
+html[data-theme="moss"] .fbtn.primary {
+  background: linear-gradient(145deg, #ff6e5c, #d2251b);
+  box-shadow: 0 6px 16px rgba(255, 60, 45, .4), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+html[data-theme="moss"] .pill.break .fbtn.primary {
+  background: linear-gradient(145deg, #a4eef8, #2a9fc4);
+  box-shadow: 0 6px 16px rgba(60, 170, 200, .38), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+html[data-theme="moss"] .p-badge { color: #ffa295; border-color: rgba(255, 90, 70, .33); }
+html[data-theme="moss"] .p-input, html[data-theme="moss"] .p-area, html[data-theme="moss"] .p-preview { background: rgba(150, 190, 215, .07); }
+html[data-theme="moss"] .p-input:focus, html[data-theme="moss"] .p-area:focus { border-color: rgba(255, 90, 70, .6); }
+html[data-theme="moss"] .p-btn { background: linear-gradient(145deg, #ff6e5c, #d2251b); box-shadow: 0 5px 12px rgba(255, 60, 45, .35); }
+html[data-theme="moss"] .f-close:hover { background: #c8161d; }
+
+/* MOSS polish */
+html[data-theme="moss"] .fbtn.primary { background: linear-gradient(150deg, #ff6252, #d3251c); box-shadow: 0 6px 16px rgba(255, 55, 40, .36), inset 0 1px 0 rgba(255, 255, 255, .2); }
+html[data-theme="moss"] .p-btn { background: linear-gradient(150deg, #ff6252, #d3251c); }
+
+/* MOSS: 窗框带一点青 */
+html[data-theme="moss"] .shell { border-color: rgba(140, 215, 235, .26); }
+html[data-theme="moss"] .p-title { color: #c7d6e2; }
