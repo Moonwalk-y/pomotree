@@ -182,46 +182,43 @@ html[data-theme="light"] .p-input, html[data-theme="light"] .p-area { background
 .p-btn:disabled { opacity: .55; pointer-events: none; }
 
 
-/* ============ 外观：流浪地球 2 · MOSS（悬浮窗） ============ */
+/* ============ 外观：流浪地球 2 · MOSS 任务控制台（悬浮窗） ============ */
 html[data-theme="moss"] {
-  --winbg: #0c1014;
-  --accent: #ff4a3c;
-  --green: #4fe0cd;
-  --red: #ff4a3c;
-  --text: #e9eff4;
-  --text-2: #a7b6c2;
-  --text-3: #74828e;
-  --line: rgba(150, 190, 215, .16);
-  --accent-soft: rgba(255, 74, 60, .16);
+  --winbg: #0b0d10;
+  --accent: #ff4438;
+  --accent-soft: rgba(255, 68, 56, .14);
+  --green: #57d9c0;
+  --red: #ff4438;
+  --text: #e9eef3;
+  --text-2: #9aa7b4;
+  --text-3: #7d8a97;
+  --line: rgba(148, 163, 184, .16);
+  --num: "Cascadia Mono", "Consolas", "Courier New", monospace;
 }
-html[data-theme="moss"] .shell { background: linear-gradient(180deg, #242d35 0%, #12171c 100%); }
-html[data-theme="moss"] .shell.break { border-color: rgba(105, 212, 230, .45); }
-html[data-theme="moss"] .shell.running.focus { border-color: rgba(255, 90, 70, .55); }
-html[data-theme="moss"] .fr-track { stroke: rgba(150, 190, 215, .16); }
-html[data-theme="moss"] .fbtn { background: rgba(150, 190, 215, .07); }
-html[data-theme="moss"] .fbtn:hover { background: rgba(150, 190, 215, .13); }
-html[data-theme="moss"] .fbtn.active { color: #ffa295; }
+html[data-theme="moss"] .shell { background: linear-gradient(180deg, #181c22 0%, #0e1116 100%); border-color: rgba(148, 163, 184, .22); }
+html[data-theme="moss"] .shell.break { border-color: rgba(87, 217, 192, .40); }
+html[data-theme="moss"] .shell.running.focus { border-color: rgba(255, 68, 56, .45); }
+html[data-theme="moss"] .fr-track { stroke: rgba(148, 163, 184, .14); }
+html[data-theme="moss"] .pill.running .fr-prog { filter: drop-shadow(0 0 5px rgba(255, 68, 56, .4)); }
+html[data-theme="moss"] .pill.break.running .fr-prog { filter: drop-shadow(0 0 5px rgba(87, 217, 192, .4)); }
+html[data-theme="moss"] .f-time { font-weight: 500; letter-spacing: 0; }
+html[data-theme="moss"] .fbtn { background: rgba(148, 163, 184, .07); }
+html[data-theme="moss"] .fbtn:hover { background: rgba(148, 163, 184, .13); }
+html[data-theme="moss"] .fbtn.active { color: #ff9d90; }
 html[data-theme="moss"] .fbtn.primary {
-  background: linear-gradient(145deg, #ff6e5c, #d2251b);
-  box-shadow: 0 6px 16px rgba(255, 60, 45, .4), inset 0 1px 0 rgba(255, 255, 255, .22);
+  background: linear-gradient(180deg, #ff5a4a, #e02c1e);
+  box-shadow: 0 4px 12px rgba(255, 68, 56, .25), inset 0 1px 0 rgba(255, 255, 255, .16);
 }
 html[data-theme="moss"] .pill.break .fbtn.primary {
-  background: linear-gradient(145deg, #a4eef8, #2a9fc4);
-  box-shadow: 0 6px 16px rgba(60, 170, 200, .38), inset 0 1px 0 rgba(255, 255, 255, .22);
+  background: linear-gradient(180deg, #6fe3cd, #2fa9a0);
+  box-shadow: 0 4px 12px rgba(87, 217, 192, .22), inset 0 1px 0 rgba(255, 255, 255, .16);
 }
-html[data-theme="moss"] .p-badge { color: #ffa295; border-color: rgba(255, 90, 70, .33); }
-html[data-theme="moss"] .p-input, html[data-theme="moss"] .p-area, html[data-theme="moss"] .p-preview { background: rgba(150, 190, 215, .07); }
-html[data-theme="moss"] .p-input:focus, html[data-theme="moss"] .p-area:focus { border-color: rgba(255, 90, 70, .6); }
-html[data-theme="moss"] .p-btn { background: linear-gradient(145deg, #ff6e5c, #d2251b); box-shadow: 0 5px 12px rgba(255, 60, 45, .35); }
+html[data-theme="moss"] .p-badge { color: #ff9d90; border-color: rgba(255, 68, 56, .30); }
+html[data-theme="moss"] .p-input, html[data-theme="moss"] .p-area, html[data-theme="moss"] .p-preview { background: rgba(0, 0, 0, .22); }
+html[data-theme="moss"] .p-input:focus, html[data-theme="moss"] .p-area:focus { border-color: rgba(255, 68, 56, .55); }
+html[data-theme="moss"] .p-btn { background: linear-gradient(180deg, #ff5a4a, #e02c1e); box-shadow: 0 4px 10px rgba(255, 68, 56, .22); }
 html[data-theme="moss"] .f-close:hover { background: #c8161d; }
-
-/* MOSS polish */
-html[data-theme="moss"] .fbtn.primary { background: linear-gradient(150deg, #ff6252, #d3251c); box-shadow: 0 6px 16px rgba(255, 55, 40, .36), inset 0 1px 0 rgba(255, 255, 255, .2); }
-html[data-theme="moss"] .p-btn { background: linear-gradient(150deg, #ff6252, #d3251c); }
-
-/* MOSS: 窗框带一点青 */
-html[data-theme="moss"] .shell { border-color: rgba(140, 215, 235, .26); }
-html[data-theme="moss"] .p-title { color: #c7d6e2; }
+html[data-theme="moss"] .p-title { color: var(--text-2); }
 
 /* ============ 深夜 · 植物图鉴（悬浮窗） ============ */
 html[data-theme="dark"] {

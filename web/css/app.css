@@ -942,149 +942,299 @@ html[data-theme="light"] .md-body th { background: rgba(30, 25, 18, .05); }
 
 
 /* ==========================================================================
-   外观：流浪地球 2 · 550W / MOSS 皮肤  (html[data-theme="moss"])
-   冷钢金属灰 + 拉丝质感 + MOSS 红眼 + HUD 青 + 卡片倒角角标
+   外观：流浪地球 2 · 550W / MOSS — 任务控制台  (html[data-theme="moss"])
+   石墨仪表台 + 工程网格 + 信号红。
+   色彩纪律：红 = 唯一激活色（tab / chip / 按钮 / 进度）；
+             青 = 数据 / 休息 / AI；琥珀 = 目标读数；学科色只出现在小圆点与图表。
+   发光只留给 LED 与进度弧，其余一律平面钢板 + 发丝线。
    ========================================================================== */
 html[data-theme="moss"] {
   color-scheme: dark;
-  --bg: #0a0d10;
-  --panel: #141a1f;
-  --panel-2: #1c242b;
-  --panel-grad: linear-gradient(180deg, rgba(170, 205, 230, .08), rgba(120, 160, 190, .015) 46%, rgba(0, 0, 0, .07));
-  --card: rgba(160, 200, 225, .035);
-  --card-hover: rgba(160, 200, 225, .07);
-  --line: rgba(150, 190, 215, .13);
-  --line-strong: rgba(165, 205, 230, .26);
-  --text: #e9eff4;
-  --text-2: #a7b6c2;
-  --text-3: #74828e;
-  --accent: #ff4a3c;
-  --accent-2: #ffb347;
-  --accent-soft: rgba(255, 74, 60, .15);
-  --accent-line: rgba(255, 90, 70, .5);
-  --green: #4fe0cd;
-  --blue: #6fd0e6;
-  --violet: #9fb4ff;
-  --amber: #ffb347;
-  --red: #ff4a3c;
-  --ring-track: rgba(150, 190, 215, .10);
-  --chip-bg: rgba(150, 190, 215, .06);
-  --hover-bg: rgba(150, 190, 215, .10);
-  --shadow: inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 0 0 1px rgba(120, 170, 200, .035), 0 20px 44px rgba(0, 0, 0, .5);
-  --shadow-sm: 0 8px 22px rgba(0, 0, 0, .4);
-  --glow-1: rgba(255, 74, 60, .10);
-  --glow-2: rgba(105, 205, 235, .08);
-}
-/* 金属拉丝底 + 顶光 + 红/青氛围光 */
-html[data-theme="moss"] body { background: #090c0f; }
-html[data-theme="moss"] body::before {
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 4px),
-    linear-gradient(180deg, rgba(180, 210, 230, .05), transparent 22%),
-    radial-gradient(820px 460px at 8% -10%, rgba(255, 74, 60, .11), transparent 62%),
-    radial-gradient(760px 480px at 100% 0%, rgba(105, 205, 235, .085), transparent 60%),
-    linear-gradient(180deg, #11161b 0%, #090c0f 58%, #07090c 100%);
-}
-html[data-theme="moss"] ::selection { background: rgba(255, 74, 60, .35); }
-
-/* 卡片：倒角高光 + HUD 四角角标 */
-html[data-theme="moss"] .card { position: relative; }
-html[data-theme="moss"] .card::after {
-  content: ""; position: absolute; inset: 5px; border-radius: calc(var(--radius) - 6px);
-  pointer-events: none; opacity: .5;
-  background:
-    linear-gradient(#8fe0f0, #8fe0f0) left top / 11px 1px no-repeat,
-    linear-gradient(#8fe0f0, #8fe0f0) left top / 1px 11px no-repeat,
-    linear-gradient(#8fe0f0, #8fe0f0) right top / 11px 1px no-repeat,
-    linear-gradient(#8fe0f0, #8fe0f0) right top / 1px 11px no-repeat,
-    linear-gradient(#8fe0f0, #8fe0f0) left bottom / 11px 1px no-repeat,
-    linear-gradient(#8fe0f0, #8fe0f0) left bottom / 1px 11px no-repeat,
-    linear-gradient(#8fe0f0, #8fe0f0) right bottom / 11px 1px no-repeat,
-    linear-gradient(#8fe0f0, #8fe0f0) right bottom / 1px 11px no-repeat;
+  --bg: #0b0d10;
+  --panel: #12151a;
+  --panel-2: #181c22;
+  --panel-grad: linear-gradient(180deg, rgba(255, 255, 255, .028) 0%, rgba(255, 255, 255, 0) 42%);
+  --card: rgba(148, 163, 184, .045);
+  --card-hover: rgba(148, 163, 184, .085);
+  --line: rgba(148, 163, 184, .15);
+  --line-strong: rgba(148, 163, 184, .30);
+  --text: #e9eef3;
+  --text-2: #9aa7b4;
+  --text-3: #7d8a97;
+  --accent: #ff4438;
+  --accent-2: #ff6a52;
+  --accent-soft: rgba(255, 68, 56, .12);
+  --accent-line: rgba(255, 68, 56, .50);
+  --green: #57d9c0;
+  --blue: #6cc7de;
+  --violet: #8fa3bf;
+  --red: #ff4438;
+  --amber: #f5a623;
+  --ring-track: rgba(148, 163, 184, .13);
+  --chip-bg: rgba(148, 163, 184, .07);
+  --hover-bg: rgba(148, 163, 184, .11);
+  --shadow: 0 14px 34px rgba(0, 0, 0, .44), inset 0 1px 0 rgba(255, 255, 255, .03);
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, .36);
+  --glow-1: rgba(255, 68, 56, .05);
+  --glow-2: rgba(108, 199, 222, .03);
+  --radius: 14px;
+  --radius-sm: 9px;
+  /* 知识树 / 年轮 / 叶芽组件（共享样式读这些变量） */
+  --leaf-old: #6b8fa3;
+  --branch: rgba(154, 167, 180, .45);
+  --ring-cool: rgba(108, 199, 222, .45);
+  --ring-hot: #ff4438;
 }
 
-/* 标题栏 + MOSS 红眼 */
+/* ---- 背景：工程网格 + 顶部极淡红晕，无拉丝、无彩色氛围光 ---- */
+html[data-theme="moss"] body {
+  background:
+    linear-gradient(rgba(148, 163, 184, .055) 1px, transparent 1px) 0 0 / 100% 28px,
+    linear-gradient(90deg, rgba(148, 163, 184, .055) 1px, transparent 1px) 0 0 / 28px 100%,
+    radial-gradient(1100px 520px at 50% -12%, rgba(255, 68, 56, .05), transparent 62%),
+    linear-gradient(180deg, #0d1014 0%, #0a0c0f 100%);
+}
+html[data-theme="moss"] body::before { display: none; }
+html[data-theme="moss"] ::selection { background: rgba(255, 68, 56, .32); }
+html[data-theme="moss"] ::-webkit-scrollbar { width: 9px; height: 9px; }
+html[data-theme="moss"] ::-webkit-scrollbar-track { background: transparent; }
+html[data-theme="moss"] ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, .22); border-radius: 99px;
+  border: 2px solid transparent; background-clip: content-box;
+}
+html[data-theme="moss"] ::-webkit-scrollbar-thumb:hover { background-color: rgba(148, 163, 184, .38); }
+
+/* ---- 标题栏 ---- */
 html[data-theme="moss"] .titlebar {
-  background: linear-gradient(180deg, rgba(190, 215, 235, .07), rgba(0, 0, 0, .08));
-  border-bottom-color: rgba(150, 190, 215, .2);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  background: linear-gradient(180deg, #171b21, #101318);
+  border-bottom: 1px solid var(--line);
 }
+/* MOSS 红眼：同心光圈镜头（替代原来的径向渐变圆块） */
 html[data-theme="moss"] .brand-mark {
-  background: radial-gradient(circle at 50% 50%, #ffe9e3 0 7%, #ff3b2f 8% 21%, #2a0908 22% 37%, #ff3b2f 38% 49%, #0e1216 50% 100%);
-  box-shadow: 0 0 0 1px rgba(255, 100, 80, .55), 0 0 16px rgba(255, 60, 48, .45), inset 0 0 6px rgba(0, 0, 0, .8);
-  animation: mossEye 3.4s ease-in-out infinite;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    #ffe3dc 0 5%, #ff4438 6% 15%, #200605 16% 23%,
+    rgba(255, 68, 56, .9) 24% 29%, #12151a 30% 43%,
+    rgba(148, 163, 184, .55) 44% 46%, #12151a 47% 100%);
+  box-shadow: 0 0 0 1px rgba(255, 68, 56, .45), 0 0 14px rgba(255, 68, 56, .22);
+  animation: mossEye 3.6s ease-in-out infinite;
 }
-html[data-theme="moss"] .brand-mark svg { opacity: 0; }
+html[data-theme="moss"] .brand-mark svg { display: none; }
 @keyframes mossEye {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 100, 80, .5), 0 0 12px rgba(255, 60, 48, .32), inset 0 0 6px rgba(0, 0, 0, .8); }
-  50% { box-shadow: 0 0 0 1px rgba(255, 130, 110, .75), 0 0 26px rgba(255, 60, 48, .62), inset 0 0 6px rgba(0, 0, 0, .8); }
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 68, 56, .45), 0 0 12px rgba(255, 68, 56, .20); }
+  50%      { box-shadow: 0 0 0 1px rgba(255, 68, 56, .65), 0 0 20px rgba(255, 68, 56, .36); }
 }
-html[data-theme="moss"] .brand-text b { letter-spacing: .12em; }
-html[data-theme="moss"] .brand-text span { font-size: 0; }
-html[data-theme="moss"] .brand-text span::after {
-  content: "UEG · 550W · MOSS"; font-size: 9.5px; letter-spacing: .25em; color: #ff8d80; font-weight: 600;
+html[data-theme="moss"] .brand-text b { letter-spacing: .06em; }
+html[data-theme="moss"] .brand-text i { font-size: 0; }
+html[data-theme="moss"] .brand-text i::before {
+  content: "UEG · 550W · MOSS";
+  font-size: 9px; font-family: var(--mono); letter-spacing: .30em; color: var(--text-3);
 }
-html[data-theme="moss"] .tab.active {
-  background: linear-gradient(180deg, rgba(155, 200, 225, .17), rgba(155, 200, 225, .07));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 0 0 1px rgba(155, 200, 225, .18);
+html[data-theme="moss"] .mini-today {
+  font-family: var(--mono); font-size: 11.5px; letter-spacing: .04em;
+  background: rgba(0, 0, 0, .25); border-color: var(--line);
 }
+html[data-theme="moss"] .mini-today b { color: var(--text); }
+html[data-theme="moss"] .mini-today .dot { background: var(--accent); box-shadow: 0 0 8px rgba(255, 68, 56, .7); }
 
-/* 按钮：MOSS 红主按钮、青色 AI 按钮 */
+/* ---- Tab：仪表选择器（红色下划线，不再整块发光） ---- */
+html[data-theme="moss"] .tabs { background: rgba(0, 0, 0, .30); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+html[data-theme="moss"] .tab { border-radius: 6px; color: var(--text-2); letter-spacing: .08em; font-weight: 550; }
+html[data-theme="moss"] .tab:hover { color: var(--text); background: var(--hover-bg); }
+html[data-theme="moss"] .tab.active {
+  color: #fff;
+  background: linear-gradient(180deg, rgba(255, 68, 56, .16), rgba(255, 68, 56, .05));
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+html[data-theme="moss"] .tab.active svg { color: var(--accent); }
+
+/* ---- 卡片：平面钢板 + 发丝线；去掉 HUD 角标，标题带红色指示点 ---- */
+html[data-theme="moss"] .card {
+  border-color: var(--line);
+  background: var(--panel-grad), var(--panel);
+  box-shadow: var(--shadow);
+}
+html[data-theme="moss"] .card::after { display: none; }
+html[data-theme="moss"] .card-title {
+  font-size: 12.5px; font-weight: 600; letter-spacing: .14em; color: var(--text-2);
+}
+html[data-theme="moss"] .card-title::before {
+  content: ""; width: 5px; height: 5px; flex: 0 0 auto;
+  background: var(--accent); box-shadow: 0 0 6px rgba(255, 68, 56, .5);
+}
+html[data-theme="moss"] .card-title .count { font-family: var(--mono); letter-spacing: .02em; }
+
+/* ---- 按钮 / 输入 ---- */
+html[data-theme="moss"] .btn { border-radius: 8px; border-color: var(--line); background: var(--chip-bg); letter-spacing: .03em; }
+html[data-theme="moss"] .btn:hover { border-color: var(--line-strong); background: var(--hover-bg); }
 html[data-theme="moss"] .btn.primary,
 html[data-theme="moss"] .ctl.primary {
-  background: linear-gradient(145deg, #ff6e5c 0%, #e02c20 55%, #b3140f 100%);
-  box-shadow: 0 10px 26px rgba(255, 60, 45, .30), inset 0 1px 0 rgba(255, 255, 255, .22);
+  background: linear-gradient(180deg, #ff5a4a, #e02c1e);
+  box-shadow: 0 4px 14px rgba(255, 68, 56, .22), inset 0 1px 0 rgba(255, 255, 255, .18);
 }
-html[data-theme="moss"] .btn.ai { color: #bfeaf5; background: linear-gradient(135deg, rgba(105, 212, 230, .20), rgba(60, 150, 180, .12)); }
-html[data-theme="moss"] .btn.ai:hover { border-color: rgba(105, 212, 230, .55); background: linear-gradient(135deg, rgba(105, 212, 230, .28), rgba(60, 150, 180, .18)); }
-html[data-theme="moss"] .win-ctrl button.close:hover { background: #c8161d; }
+html[data-theme="moss"] .btn.primary:hover,
+html[data-theme="moss"] .ctl.primary:hover {
+  filter: none; transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(255, 68, 56, .30), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+html[data-theme="moss"] .btn.ai {
+  background: rgba(108, 199, 222, .08);
+  border-color: rgba(108, 199, 222, .35);
+  color: var(--blue);
+}
+html[data-theme="moss"] .btn.ai:hover { background: rgba(108, 199, 222, .14); border-color: rgba(108, 199, 222, .6); }
+html[data-theme="moss"] .select, html[data-theme="moss"] .input, html[data-theme="moss"] textarea.input { border-radius: 8px; }
+html[data-theme="moss"] .select option { background: #14171c; color: #e9eef3; }
+html[data-theme="moss"] .search input { border-radius: 8px; }
 
-/* 计时卡 + 圆环：MOSS 之眼（红圈 + 刻度 + 光晕） */
+/* 学科 chip：激活态统一为红（学科色只留在小圆点里，不再蓝红打架） */
+html[data-theme="moss"] .chip { border-radius: 6px; font-size: 12px; letter-spacing: .02em; }
+html[data-theme="moss"] .chip .dot { width: 6px; height: 6px; opacity: .85; }
+html[data-theme="moss"] .chip.active {
+  color: #fff; background: var(--accent-soft);
+  border-color: var(--accent-line); box-shadow: none;
+}
+
+/* ---- 计时卡 ---- */
 html[data-theme="moss"] .timer-card {
-  background: radial-gradient(520px 380px at 50% 42%, rgba(255, 74, 60, .13), transparent 72%), var(--panel-grad), var(--panel);
+  background:
+    radial-gradient(560px 400px at 50% 42%, rgba(255, 68, 56, .045), transparent 70%),
+    var(--panel-grad), var(--panel);
 }
 html[data-theme="moss"] .timer-card.break {
-  background: radial-gradient(520px 380px at 50% 42%, rgba(105, 212, 230, .11), transparent 72%), var(--panel-grad), var(--panel);
+  background:
+    radial-gradient(560px 400px at 50% 42%, rgba(87, 217, 192, .05), transparent 70%),
+    var(--panel-grad), var(--panel);
 }
-html[data-theme="moss"] .ring-wrap::before {
-  content: ""; position: absolute; inset: -7px; border-radius: 50%; pointer-events: none;
-  background: repeating-conic-gradient(from 0deg, rgba(140, 200, 225, .34) 0 0.7deg, transparent 0.7deg 6deg);
-  -webkit-mask: radial-gradient(closest-side, transparent 0 93.5%, #000 94% 97.5%, transparent 98%);
-          mask: radial-gradient(closest-side, transparent 0 93.5%, #000 94% 97.5%, transparent 98%);
+/* 模式牌：方形仪表标签 + LED */
+html[data-theme="moss"] .mode-pill {
+  border-radius: 6px; padding: 5px 12px 5px 10px;
+  background: rgba(255, 68, 56, .08); border: 1px solid rgba(255, 68, 56, .30);
+  color: #ff9d90; font-family: var(--mono); font-size: 11.5px; letter-spacing: .18em;
 }
-html[data-theme="moss"] #ringGrad stop:nth-child(1) { stop-color: #ff9a86; }
-html[data-theme="moss"] #ringGrad stop:nth-child(2) { stop-color: #ff4a3c; }
-html[data-theme="moss"] #ringGrad stop:nth-child(3) { stop-color: #b3140f; }
-html[data-theme="moss"] #ringGradBreak stop:nth-child(1) { stop-color: #a6f2ff; }
-html[data-theme="moss"] #ringGradBreak stop:nth-child(2) { stop-color: #2a9fc4; }
-html[data-theme="moss"] .ring-prog { filter: drop-shadow(0 0 12px rgba(255, 70, 55, .45)); }
-html[data-theme="moss"] .timer-card.break .ring-prog { filter: drop-shadow(0 0 12px rgba(105, 212, 230, .42)); }
-html[data-theme="moss"] .ring-center .time { text-shadow: 0 0 26px rgba(255, 80, 60, .35); letter-spacing: .02em; }
-html[data-theme="moss"] .timer-card.break .ring-center .time { text-shadow: 0 0 26px rgba(105, 212, 230, .35); }
-html[data-theme="moss"] .mode-pill { color: #ffa295; border-color: rgba(255, 90, 70, .32); }
-html[data-theme="moss"] .mode-pill.break { color: #a8e8f3; }
-html[data-theme="moss"] .cycle .cd.on { box-shadow: 0 0 10px rgba(255, 74, 60, .6); }
+html[data-theme="moss"] .mode-pill .mode-dot { width: 6px; height: 6px; background: var(--accent); box-shadow: 0 0 8px rgba(255, 68, 56, .8); }
+html[data-theme="moss"] .mode-pill.break { background: rgba(87, 217, 192, .08); border-color: rgba(87, 217, 192, .30); color: #8fe8d8; }
+html[data-theme="moss"] .mode-pill.break .mode-dot { background: var(--green); box-shadow: 0 0 8px rgba(87, 217, 192, .8); }
+html[data-theme="moss"] .mode-pill.running .mode-dot { animation: mossPulse 1.8s ease-in-out infinite; }
+@keyframes mossPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 68, 56, .25), 0 0 8px rgba(255, 68, 56, .8); }
+  50%      { box-shadow: 0 0 0 5px rgba(255, 68, 56, .06), 0 0 10px rgba(255, 68, 56, .9); }
+}
+html[data-theme="moss"] .mode-pill.break.running .mode-dot { animation-name: mossPulseGreen; }
+@keyframes mossPulseGreen {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(87, 217, 192, .25), 0 0 8px rgba(87, 217, 192, .8); }
+  50%      { box-shadow: 0 0 0 5px rgba(87, 217, 192, .06), 0 0 10px rgba(87, 217, 192, .9); }
+}
+/* 叶芽周期：钢灰轮廓 → 当前红描边 → 完成红实心 */
+html[data-theme="moss"] .cycle .cd path { fill: none; stroke: var(--text-3); stroke-width: 1.6; }
+html[data-theme="moss"] .cycle .cd.cur path { stroke: var(--accent); fill: var(--accent-soft); }
+html[data-theme="moss"] .cycle .cd.on path { fill: var(--accent); stroke: var(--accent); }
+html[data-theme="moss"] .cycle .cd.on { filter: none; }
 
-/* 完成卡 / 标签 / 热力图 / 知识树画布 里写死的暖色 */
+/* 圆环： aperture 刻度（细密刻度 + 30° 主刻度），轨道更细，弧光收敛 */
+html[data-theme="moss"] .ring-wrap::before {
+  content: ""; position: absolute; inset: -14px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from -0.7deg, rgba(154, 167, 180, .26) 0deg 1.4deg, transparent 1.4deg 6deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+          mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+}
+html[data-theme="moss"] .ring-wrap::after {
+  content: ""; position: absolute; inset: -14px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from -1.1deg, rgba(233, 238, 243, .42) 0deg 2.2deg, transparent 2.2deg 30deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
+          mask: radial-gradient(closest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
+}
+html[data-theme="moss"] .ring-track { stroke: rgba(148, 163, 184, .12); stroke-width: 10; }
+html[data-theme="moss"] .ring-prog { stroke-width: 10; filter: drop-shadow(0 0 7px rgba(255, 68, 56, .30)); }
+html[data-theme="moss"] .timer-card.break .ring-prog { filter: drop-shadow(0 0 7px rgba(87, 217, 192, .30)); }
+/* 进度弧：纯色信号。CSS stroke 属性优先于属性里的 url() 引用，
+   规避 Chromium 对带滤镜元素缓存 paint server、换引用不刷新（休息弧不变色/不渲染）的问题 */
+html[data-theme="moss"] .ring-prog { stroke: var(--accent); }
+html[data-theme="moss"] .timer-card.break .ring-prog { stroke: var(--green); }
+/* 时间读数：等宽仪表数字，无 bloom */
+html[data-theme="moss"] .ring-center .time {
+  font-family: var(--mono); font-weight: 500; letter-spacing: -.02em;
+  text-shadow: none; color: var(--text);
+}
+html[data-theme="moss"] .ring-center .state {
+  font-family: var(--mono); font-size: 11px; letter-spacing: .22em; color: var(--text-3);
+}
+html[data-theme="moss"] .ctl.primary { width: 62px; height: 62px; }
+html[data-theme="moss"] .ctl.ghost { background: rgba(148, 163, 184, .06); border-color: var(--line); }
+html[data-theme="moss"] .ctl.ghost:hover { background: var(--hover-bg); border-color: var(--line-strong); }
+html[data-theme="moss"] .timer-card.break .ctl.primary {
+  background: linear-gradient(180deg, #6fe3cd, #2fa9a0);
+  box-shadow: 0 4px 14px rgba(87, 217, 192, .22), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+/* 目标条：纯红填充，去掉黄橙渐变 */
+html[data-theme="moss"] .goal-info { font-family: var(--mono); font-size: 11.5px; letter-spacing: .06em; }
+html[data-theme="moss"] .goal-info b { color: var(--text); }
+html[data-theme="moss"] .bar { height: 6px; background: rgba(148, 163, 184, .12); }
+html[data-theme="moss"] .bar > i { background: var(--accent); box-shadow: none; }
+html[data-theme="moss"] .bar.done > i { background: var(--green); box-shadow: none; }
+
+/* ---- 右栏：本次专注 / 今日记录 / 完成卡 ---- */
+html[data-theme="moss"] .field label { font-size: 11px; letter-spacing: .12em; color: var(--text-3); }
+html[data-theme="moss"] .ctx-card textarea { border-radius: 8px; background: rgba(0, 0, 0, .22); }
+html[data-theme="moss"] .ctx-card textarea:focus { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
+html[data-theme="moss"] .today-item { border-radius: 8px; }
+html[data-theme="moss"] .today-item .ti-time,
+html[data-theme="moss"] .today-item .ti-dur { font-family: var(--mono); }
 html[data-theme="moss"] .sum-card {
-  border-color: rgba(255, 90, 70, .42);
-  background: radial-gradient(320px 140px at 0% 0%, rgba(255, 74, 60, .17), transparent 70%), var(--panel-grad), var(--panel);
+  border-color: rgba(255, 68, 56, .35);
+  background:
+    radial-gradient(320px 140px at 0% 0%, rgba(255, 68, 56, .08), transparent 70%),
+    var(--panel-grad), var(--panel);
 }
-html[data-theme="moss"] .sum-badge { color: #ffa295; border-color: rgba(255, 90, 70, .33); }
-html[data-theme="moss"] .heat-cell.l1 { background: rgba(255, 74, 60, .22); }
-html[data-theme="moss"] .heat-cell.l2 { background: rgba(255, 74, 60, .45); }
-html[data-theme="moss"] .heat-cell.l3 { background: rgba(255, 74, 60, .7); }
-html[data-theme="moss"] .heat-cell.l4 { background: #ff4a3c; box-shadow: 0 0 8px rgba(255, 74, 60, .45); }
+html[data-theme="moss"] .sum-badge {
+  color: #ff9d90; background: rgba(255, 68, 56, .10); border-color: rgba(255, 68, 56, .30);
+  border-radius: 5px; font-family: var(--mono); letter-spacing: .08em;
+}
+
+/* ---- 统计页 ---- */
+html[data-theme="moss"] .stat .s-glow { display: none; }
+html[data-theme="moss"] .stat .s-value { font-family: var(--mono); font-weight: 500; letter-spacing: -.01em; }
+html[data-theme="moss"] .stat .s-label { font-size: 11.5px; letter-spacing: .10em; color: var(--text-3); }
+html[data-theme="moss"] .stat-cards { counter-reset: st; }
+html[data-theme="moss"] .stat { position: relative; counter-increment: st; }
+html[data-theme="moss"] .stat::before {
+  content: "0" counter(st); position: absolute; top: 14px; right: 16px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .18em; color: var(--text-3); opacity: .7;
+}
+html[data-theme="moss"] .donut .d-center b { font-family: var(--mono); font-weight: 500; }
+html[data-theme="moss"] #barToday stop:nth-child(1) { stop-color: #ff6a52; }
+html[data-theme="moss"] #barToday stop:nth-child(2) { stop-color: #e02c1e; }
+html[data-theme="moss"] #barOther stop:nth-child(1) { stop-color: rgba(154, 167, 180, .55); }
+html[data-theme="moss"] #barOther stop:nth-child(2) { stop-color: rgba(154, 167, 180, .22); }
+html[data-theme="moss"] .heat-cell { border-radius: 3px; background: rgba(148, 163, 184, .08); }
+html[data-theme="moss"] .heat-cell.l1 { background: rgba(255, 68, 56, .18); }
+html[data-theme="moss"] .heat-cell.l2 { background: rgba(255, 68, 56, .38); }
+html[data-theme="moss"] .heat-cell.l3 { background: rgba(255, 68, 56, .62); }
+html[data-theme="moss"] .heat-cell.l4 { background: #ff4438; box-shadow: none; }
+html[data-theme="moss"] .ks b { font-family: var(--mono); font-weight: 500; }
+
+/* ---- 知识树页 ---- */
 html[data-theme="moss"] .k-canvas-card {
-  background-color: var(--panel);
-  background-image: radial-gradient(rgba(140, 185, 210, .22) 1px, transparent 1px), radial-gradient(560px 360px at 24% 18%, rgba(255, 74, 60, .1), transparent 70%);
+  background-color: #0e1116;
+  background-image:
+    radial-gradient(rgba(148, 163, 184, .11) 1px, transparent 1.4px),
+    radial-gradient(700px 420px at 50% 110%, rgba(255, 68, 56, .04), transparent 70%);
+  background-size: 24px 24px, auto;
 }
-html[data-theme="moss"] #ndRoot stop:nth-child(1) { stop-color: #c3d1dc; }
-html[data-theme="moss"] #ndRoot stop:nth-child(2) { stop-color: #4a5864; }
-html[data-theme="moss"] #barToday stop:nth-child(1) { stop-color: #ff9a86; }
-html[data-theme="moss"] #barToday stop:nth-child(2) { stop-color: #d92a1f; }
-html[data-theme="moss"] #barOther stop:nth-child(1) { stop-color: rgba(150, 200, 225, .5); }
-html[data-theme="moss"] #barOther stop:nth-child(2) { stop-color: rgba(120, 160, 190, .22); }
+html[data-theme="moss"] .leaf-label { font-family: var(--font); }
+html[data-theme="moss"] .tree-subj-label { font-family: var(--font); }
+html[data-theme="moss"] .tree-root-label { font-family: var(--font); letter-spacing: .34em; }
+html[data-theme="moss"] .tree-root-fruit { fill: var(--accent); filter: drop-shadow(0 0 6px rgba(255, 68, 56, .45)); }
+html[data-theme="moss"] .ring-ink { filter: none; }
+html[data-theme="moss"] .rn-val, html[data-theme="moss"] .yr-center-num { font-family: var(--mono); font-weight: 500; }
+html[data-theme="moss"] .rn-label { font-family: var(--font); letter-spacing: .08em; }
+html[data-theme="moss"] .yr-center-lab { font-family: var(--font); }
+
+/* ---- 设置 / 弹窗 / 提示 ---- */
+html[data-theme="moss"] .set-row .input { font-family: var(--mono); }
+html[data-theme="moss"] .modal { border-radius: 14px; background: var(--panel-grad), var(--panel); border-color: var(--line-strong); }
+html[data-theme="moss"] .toast { border-radius: 10px; }
+
 
 /* 设置里的外观选择器（三种主题通用样式） */
 .theme-pick { display: flex; gap: 10px; }
@@ -1098,7 +1248,7 @@ html[data-theme="moss"] #barOther stop:nth-child(2) { stop-color: rgba(120, 160,
 .theme-pick .tp .sw { width: 28px; height: 28px; border-radius: 9px; flex: 0 0 auto; border: 1px solid rgba(255, 255, 255, .16); }
 .theme-pick .tp[data-t="dark"] .sw { background: linear-gradient(145deg, #262b38, #0e1015); }
 .theme-pick .tp[data-t="light"] .sw { background: linear-gradient(145deg, #ffffff, #ebe6dc); }
-.theme-pick .tp[data-t="moss"] .sw { background: radial-gradient(circle at 50% 50%, #ff3b2f 0 26%, #2a0908 27% 40%, transparent 41%), linear-gradient(145deg, #8ea2b3, #2a3239); }
+.theme-pick .tp[data-t="moss"] .sw { background: radial-gradient(circle at 50% 46%, #ff4438 0 16%, #200605 17% 26%, rgba(255, 68, 56, .85) 27% 32%, #12151a 33% 46%, rgba(148, 163, 184, .5) 47% 49%, #12151a 50%), linear-gradient(145deg, #1a1e24, #0b0d10); }
 .theme-pick .tp b { display: block; font-weight: 600; font-size: 12.5px; }
 .theme-pick .tp small { display: block; font-size: 10.5px; color: var(--text-3); margin-top: 2px; }
 
@@ -1115,62 +1265,6 @@ html[data-theme="moss"] #barOther stop:nth-child(2) { stop-color: rgba(120, 160,
 .sound-pick .sp small { display: block; font-size: 10.5px; color: var(--text-3); margin-top: 2px; }
 .sound-try { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .sound-try .desc { font-size: 11.5px; color: var(--text-3); }
-
-
-/* ---------- MOSS skin · polish pass (overrides the block above) ---------- */
-html[data-theme="moss"] {
-  --line: rgba(150, 190, 215, .17);
-  --text-3: #8796a2;
-  --ring-track: rgba(255, 90, 70, .13);
-  --shadow: inset 0 1px 0 rgba(215, 235, 250, .12), inset 0 0 0 1px rgba(130, 175, 205, .05), 0 22px 46px rgba(0, 0, 0, .55);
-  --panel-grad: linear-gradient(180deg, rgba(175, 210, 235, .10), rgba(120, 160, 190, .02) 42%, rgba(0, 0, 0, .08));
-}
-/* HUD 角标更清楚、贴角 */
-html[data-theme="moss"] .card::after {
-  inset: 6px; border-radius: calc(var(--radius) - 8px); opacity: 1;
-  background:
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) left top / 14px 1.5px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) left top / 1.5px 14px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) right top / 14px 1.5px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) right top / 1.5px 14px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) left bottom / 14px 1.5px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) left bottom / 1.5px 14px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) right bottom / 14px 1.5px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) right bottom / 1.5px 14px no-repeat;
-}
-/* 圆环：刻度更清楚 + 30° 主刻度 */
-html[data-theme="moss"] .ring-wrap::before {
-  inset: -9px;
-  background: repeating-conic-gradient(from 0deg, rgba(150, 210, 230, .42) 0 0.9deg, transparent 0.9deg 6deg);
-}
-html[data-theme="moss"] .ring-wrap::after {
-  content: ""; position: absolute; inset: -9px; border-radius: 50%; pointer-events: none;
-  background: repeating-conic-gradient(from 0deg, rgba(235, 246, 255, .7) 0 1.3deg, transparent 1.3deg 30deg);
-  -webkit-mask: radial-gradient(closest-side, transparent 0 91.5%, #000 92% 97%, transparent 97.5%);
-          mask: radial-gradient(closest-side, transparent 0 91.5%, #000 92% 97%, transparent 97.5%);
-}
-html[data-theme="moss"] .ring-center .time { text-shadow: 0 0 22px rgba(255, 64, 48, .42), 0 0 2px rgba(255, 120, 100, .55); }
-html[data-theme="moss"] .timer-card {
-  background: radial-gradient(460px 340px at 50% 44%, rgba(255, 70, 55, .11), transparent 70%), var(--panel-grad), var(--panel);
-}
-/* 主按钮：统一 MOSS 红 */
-html[data-theme="moss"] .btn.primary,
-html[data-theme="moss"] .ctl.primary {
-  background: linear-gradient(150deg, #ff6252 0%, #d3251c 52%, #a5120d 100%);
-  box-shadow: 0 8px 20px rgba(255, 55, 40, .26), inset 0 1px 0 rgba(255, 255, 255, .2);
-}
-html[data-theme="moss"] .tab.active {
-  background: linear-gradient(180deg, rgba(255, 90, 72, .30), rgba(255, 90, 72, .12));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 0 0 1px rgba(255, 95, 75, .42), 0 6px 16px rgba(255, 60, 45, .18);
-  color: #fff;
-}
-html[data-theme="moss"] .mini-today .dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 10px rgba(255, 70, 55, .6); }
-/* 统计页 KPI 光晕：红 / 青 / 琥珀 / 钢灰 */
-html[data-theme="moss"] .stat .s-glow { opacity: .2; }
-html[data-theme="moss"] .stat:nth-child(1) .s-glow { background: rgba(255, 70, 55, .9) !important; }
-html[data-theme="moss"] .stat:nth-child(2) .s-glow { background: rgba(105, 212, 230, .85) !important; }
-html[data-theme="moss"] .stat:nth-child(3) .s-glow { background: rgba(255, 179, 71, .85) !important; }
-html[data-theme="moss"] .stat:nth-child(4) .s-glow { background: rgba(150, 185, 210, .85) !important; }
 
 
 /* ===== 笔记清单（知识树页右栏，一个主题一行，点开就是笔记） ===== */
@@ -1587,60 +1681,6 @@ html[data-theme="dark"] .settings-section { font-family: var(--serif); letter-sp
 html[data-theme="dark"] .theme-pick .tp { border-radius: 10px; }
 html[data-theme="dark"] .theme-pick .tp[data-t="dark"] .sw { background: linear-gradient(145deg, #2b3831, #0c100f); }
 html[data-theme="dark"] .theme-pick .tp b { font-family: var(--serif); letter-spacing: .06em; }
-
-/* ==========================================================================
-   MOSS 精修：减噪 + 收敛角标/刻度，适配新组件（树 / 年轮 / 叶芽）
-   ========================================================================== */
-html[data-theme="moss"] body::before {
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .007) 0 1px, transparent 1px 5px),
-    linear-gradient(180deg, rgba(180, 210, 230, .04), transparent 22%),
-    radial-gradient(820px 460px at 8% -10%, rgba(255, 74, 60, .11), transparent 62%),
-    radial-gradient(760px 480px at 100% 0%, rgba(105, 205, 235, .085), transparent 60%),
-    linear-gradient(180deg, #11161b 0%, #090c0f 58%, #07090c 100%);
-}
-html[data-theme="moss"] .card::after {
-  inset: 7px; opacity: .62;
-  background:
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) left top / 9px 1.2px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) left top / 1.2px 9px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) right top / 9px 1.2px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) right top / 1.2px 9px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) left bottom / 9px 1.2px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) left bottom / 1.2px 9px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) right bottom / 9px 1.2px no-repeat,
-    linear-gradient(rgba(150, 228, 248, .95), rgba(150, 228, 248, .95)) right bottom / 1.2px 9px no-repeat;
-}
-html[data-theme="moss"] .ring-wrap::before { background: repeating-conic-gradient(from 0deg, rgba(150, 210, 230, .26) 0 0.9deg, transparent 0.9deg 6deg); }
-html[data-theme="moss"] .ring-wrap::after { background: repeating-conic-gradient(from 0deg, rgba(235, 246, 255, .42) 0 1.3deg, transparent 1.3deg 30deg); }
-html[data-theme="moss"] .ring-ink { filter: none; }
-html[data-theme="moss"] .leaf-label { font-family: var(--font); }
-html[data-theme="moss"] .tree-subj-label { font-family: var(--font); }
-html[data-theme="moss"] .tree-root-label { font-family: var(--font); letter-spacing: .34em; }
-html[data-theme="moss"] {
-  --leaf-old: #6b93a6;
-  --branch: rgba(160, 208, 232, .5);
-  --ring-cool: rgba(110, 190, 215, .55);
-  --ring-hot: #ff4a3c;
-}
-html[data-theme="moss"] .stat .s-glow { display: none; }
-html[data-theme="moss"] .stat .s-value { font-family: var(--num); }
-html[data-theme="moss"] .ring-card .rn-val, html[data-theme="moss"] .yr-center-num { font-family: var(--num); }
-html[data-theme="moss"] .rn-label { font-family: var(--font); letter-spacing: .08em; }
-html[data-theme="moss"] .yr-center-lab { font-family: var(--font); }
-html[data-theme="moss"] .stat-cards { counter-reset: st; }
-html[data-theme="moss"] .stat { position: relative; counter-increment: st; }
-html[data-theme="moss"] .stat::before {
-  content: "0" counter(st); position: absolute; top: 14px; right: 16px;
-  font-family: var(--num); font-size: 10.5px; letter-spacing: .14em; color: var(--text-3);
-}
-html[data-theme="moss"] .k-canvas-card { background-color: #0d1418; }
-html[data-theme="moss"] .timer-card { background: radial-gradient(460px 340px at 50% 44%, rgba(255, 70, 55, .11), transparent 70%), var(--panel-grad), var(--panel); }
-html[data-theme="moss"] .cycle .cd path { stroke: rgba(165, 210, 232, .5); fill: transparent; }
-html[data-theme="moss"] .cycle .cd.cur path { stroke: var(--accent-line); fill: var(--accent-soft); }
-html[data-theme="moss"] .cycle .cd.on path { fill: var(--accent); stroke: var(--accent); }
-html[data-theme="moss"] .cycle .cd.on { filter: drop-shadow(0 0 5px rgba(255, 74, 60, .55)); }
-html[data-theme="moss"] .tree-root-fruit { fill: var(--accent); filter: drop-shadow(0 0 8px rgba(255, 74, 60, .5)); }
 
 /* leaf-bud cycle: cancel the old dot look in every theme */
 .cycle .cd.on, .cycle .cd.cur, .cycle .cd.cur.on { background: none; border: none; box-shadow: none; }
