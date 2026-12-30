@@ -149,6 +149,35 @@ def round_corners(win, pref: int = 2) -> None:
         pass
 
 
+def fix_taskbar_minimize(win) -> None:
+    """让任务栏按钮点击能最小化窗口（pywebview issue #1357）。
+
+    frameless=True 使 WinForms 设 FormBorderStyle.None，剥掉
+    WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX。Explorer 点任务栏按钮时先检查
+    WS_MINIMIZEBOX 才发最小化命令——缺位时点击前台窗口的任务栏按钮毫无反应
+    （PostMessage SC_MINIMIZE 不受此影响，所以不能用它验证）。
+    补回 WS_MINIMIZEBOX|WS_SYSMENU 不会带回标题栏（无 WS_CAPTION 就不绘制）。
+    幂等；WinForms 重建句柄/UpdateStyles 可能抹掉补位，故在 loaded、
+    after_start、open_main、最大化切换后都重补一次。
+    """
+    if sys.platform != "win32":
+        return
+    h = _hwnd(win)
+    if not h:
+        return
+    try:
+        u = ctypes.windll.user32
+        u.GetWindowLongW.restype = ctypes.c_long
+        u.GetWindowLongW.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        u.SetWindowLongW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_long]
+        style = u.GetWindowLongW(ctypes.c_void_p(h), -16) & 0xFFFFFFFF
+        wanted = style | 0x00020000 | 0x00080000   # WS_MINIMIZEBOX | WS_SYSMENU
+        if wanted != style:
+            u.SetWindowLongW(ctypes.c_void_p(h), -16, wanted)
+    except Exception:
+        pass
+
+
 _SINGLETON_HANDLE = None
 
 
@@ -235,6 +264,7 @@ class MainApi:
                 else:
                     w.maximize()
                 self._app.maximized = not self._app.maximized
+                fix_taskbar_minimize(w)
                 return {"ok": True, "maximized": self._app.maximized}
             elif action == "close":
                 self._app.quit()
@@ -342,6 +372,7 @@ class PomoApp:
             self.main_win.show()
             self.main_win.restore()
             self.maximized = False
+            fix_taskbar_minimize(self.main_win)
         except Exception:
             pass
         try:
@@ -377,7 +408,8 @@ class PomoApp:
             self._create_float()
         try:
             self.main_win.events.loaded += lambda: (round_corners(self.main_win, 2),
-                                                    apply_window_icon(self.main_win))
+                                                    apply_window_icon(self.main_win),
+                                                    fix_taskbar_minimize(self.main_win))
             self.main_win.events.closed += lambda: self.quit()
         except Exception:
             pass
@@ -386,6 +418,7 @@ class PomoApp:
             time.sleep(0.5)
             round_corners(self.main_win, 2)
             apply_window_icon(self.main_win)
+            fix_taskbar_minimize(self.main_win)
             if self.float_win is not None:
                 round_corners(self.float_win, 2)
                 apply_window_icon(self.float_win)

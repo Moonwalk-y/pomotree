@@ -66,11 +66,16 @@
     return Math.abs(h);
   }
 
+  function localDate(d) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
   function isFresh(n) {
     const d = (n.note_updated || n.note_date || '').slice(0, 10);
     if (!d) return false;
-    const t = new Date().getTime() - 7 * 864e5;
-    const cutoff = new Date(t).toISOString().slice(0, 10);
+    // server stamps are local time; comparing against a UTC date is off by one day before 08:00 (UTC+8)
+    const cutoff = localDate(new Date(Date.now() - 7 * 864e5));
     return d >= cutoff;
   }
 
@@ -427,7 +432,9 @@
           try {
             const r = await api.post('/knowledge/note', { subject_id: n.subject_id, topic: n.name, content: ta.value });
             note.content = ta.value; note.source = 'manual';
-            note.updated_at = new Date().toISOString().slice(0, 16).replace('T', ' ');
+            const now = new Date();
+            const p = (x) => String(x).padStart(2, '0');
+            note.updated_at = `${localDate(now)} ${p(now.getHours())}:${p(now.getMinutes())}`;
             mdEl.innerHTML = UI.md(ta.value); mdEl.hidden = false; editWrap.hidden = true;
             editing = false; editBtn.textContent = '编辑';
             if (r.tree) await refreshTree(r);

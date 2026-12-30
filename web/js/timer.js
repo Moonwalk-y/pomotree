@@ -6,6 +6,11 @@
   let rafOn = false;
   let lastCtxKey = '';
   let lastTimeTxt = '';
+  let lastChipsKey = '';
+  let lastTasksKey = '';
+  let lastDotsKey = '';
+  let lastToggleStatus = '';
+  let lastStateTxt = '';
 
   function nowServer() { return Date.now() / 1000 - S.clockSkew; }
 
@@ -41,23 +46,28 @@
     pill.classList.toggle('running', t.status === 'running');
     $('#modeLabel').textContent = modeLabel(t);
 
-    // cycle dots
+    // cycle dots (rebuild only when they actually change)
     const le = Math.max(1, t.long_every || 4);
     const done = (t.cycle > 0 && t.cycle % le === 0) ? le : t.cycle % le;
-    let dots = '';
-    for (let i = 0; i < le; i++) {
-      const on = i < done;
-      const cur = !isBreak && i === done;
-      dots += `<i class="cd${on ? ' on' : ''}${cur ? ' cur' : ''}"><svg viewBox="0 0 24 24"><path d="M12 1.5C6.6 7.4 5 14 12 22.5C19 14 17.4 7.4 12 1.5Z"/></svg></i>`;
+    const dotsKey = `${le}:${done}:${isBreak}`;
+    if (dotsKey !== lastDotsKey) {
+      lastDotsKey = dotsKey;
+      let dots = '';
+      for (let i = 0; i < le; i++) {
+        const on = i < done;
+        const cur = !isBreak && i === done;
+        dots += `<i class="cd${on ? ' on' : ''}${cur ? ' cur' : ''}"><svg viewBox="0 0 24 24"><path d="M12 1.5C6.6 7.4 5 14 12 22.5C19 14 17.4 7.4 12 1.5Z"/></svg></i>`;
+      }
+      $('#cycleDots').innerHTML = dots;
+      $('#cycleDots').title = `本轮已完成 ${done}/${le} 个番茄`;
     }
-    $('#cycleDots').innerHTML = dots;
-    $('#cycleDots').title = `本轮已完成 ${done}/${le} 个番茄`;
 
-    // toggle button icon
-    $('#btnToggle').innerHTML = t.status === 'running' ? ic('pause') : ic('play');
-    $('#btnToggle').title = t.status === 'running' ? '暂停 (空格)' : '开始 (空格)';
-    $('#btnReset').innerHTML = ic('reset');
-    $('#btnSkip').innerHTML = ic('skip');
+    // toggle button icon (only on status change; static icons live in init)
+    if (t.status !== lastToggleStatus) {
+      lastToggleStatus = t.status;
+      $('#btnToggle').innerHTML = t.status === 'running' ? ic('pause') : ic('play');
+      $('#btnToggle').title = t.status === 'running' ? '暂停 (空格)' : '开始 (空格)';
+    }
 
     // context widgets
     renderSubjectChips();
@@ -85,9 +95,12 @@
       const [mm, ss] = timeTxt.split(':');
       $('#timeText').innerHTML = `<span class="t-mm">${mm}</span><span class="t-ss">:${ss}</span>`;
     }
-    $('#stateText').textContent = stateLabel(t);
+    const stTxt = stateLabel(t);
+    if (stTxt !== lastStateTxt) {
+      lastStateTxt = stTxt;
+      $('#stateText').textContent = stTxt;
+    }
     const ring = $('#ringProg');
-    ring.style.strokeDasharray = C.toFixed(1);
     ring.style.strokeDashoffset = (C * (1 - frac)).toFixed(1);
     const title = `${mmss(rem)} · ${modeLabel(t)} — 番茄树`;
     if (document.title !== title) document.title = title;
@@ -110,15 +123,26 @@
     const host = $('#subjectChips');
     if (!host) return;
     const cur = S.timer?.ctx?.subject_id;
+    const key = `${cur}|` + S.subjects.map((s) => `${s.id}:${s.name}:${s.color}`).join(',');
+    if (key === lastChipsKey) return;
+    lastChipsKey = key;
     host.innerHTML = S.subjects.map((s) =>
       `<button class="chip${s.id === cur ? ' active' : ''}" data-sid="${s.id}" style="--c:${esc(s.color)}"><i class="dot"></i>${esc(s.name)}</button>`
     ).join('') + `<button class="chip" data-add="1" title="新建学科">＋</button>`;
   }
 
-  function renderTaskSelect() {
+  function renderTaskSelect(force) {
     const sel = $('#taskSelect');
     if (!sel) return;
     const cur = S.timer?.ctx?.task_id || '';
+    const key = `${cur}|` + S.tasks.map((t) => `${t.id}:${t.title}:${t.status}`).join(',');
+    if (!force && key === lastTasksKey) return;
+    if (!force && document.activeElement === sel) {
+      // user is browsing the dropdown: don't rebuild it under their cursor
+      if (sel.value !== (cur ? String(cur) : '')) sel.value = cur ? String(cur) : '';
+      return;
+    }
+    lastTasksKey = key;
     const opts = ['<option value="">不关联任务</option>'];
     const open = S.tasks.filter((t) => t.status !== 'done');
     const done = S.tasks.filter((t) => t.status === 'done');
@@ -144,7 +168,7 @@
       S.timer = res.timer;
       lastCtxKey = JSON.stringify(S.timer.ctx);
       renderSubjectChips();
-      renderTaskSelect();
+      renderTaskSelect(true);
       const saved = $('#ctxSaved');
       saved.textContent = '已保存';
       saved.classList.add('show');
@@ -199,7 +223,7 @@
     (events || []).forEach((ev) => {
       if (ev.type === 'phase_done') {
         if (ev.finished === 'focus') {
-          const mins = Math.round((S.timer?.duration || 1500) / 60);
+          const mins = Math.round((ev.duration || S.timer?.duration || 1500) / 60);
           const nextTxt = ev.next === 'long' ? `长休息 ${S.settings.long_min} 分钟` : `休息 ${S.settings.short_min} 分钟`;
           UI.toast(`完成一个番茄（${mins} 分钟）· ${nextTxt}`, 'ok', 4200);
           flashTitle();
@@ -391,6 +415,9 @@
 
   // ---------- init ----------
   function init() {
+    $('#btnReset').innerHTML = ic('reset');
+    $('#btnSkip').innerHTML = ic('skip');
+    $('#ringProg').style.strokeDasharray = C.toFixed(1);
     $('#btnToggle').onclick = async () => {
       try {
         const r = await api.post('/timer/toggle');
@@ -435,17 +462,40 @@
     startLoop();
   }
 
-  async function addSubjectPrompt() {
-    const name = prompt('新学科名称');
-    if (!name || !name.trim()) return;
-    try {
-      const r = await api.post('/subjects', { name: name.trim() });
-      const all = await api.get('/subjects');
-      S.subjects = all.subjects;
-      S.timer.ctx.subject_id = r.subject.id;
-      renderSubjectChips();
-      UI.toast(`已添加学科「${r.subject.name}」`, 'ok');
-    } catch (e) { UI.toast(e.message, 'err'); }
+  function addSubjectPrompt() {
+    UI.openModal({
+      title: '新建学科',
+      width: 400,
+      body: `<div class="settings-grid">
+          <div class="set-field full"><label>名称</label><input class="input" id="nsName" maxlength="24" placeholder="例如：计算机网络"></div>
+          <div class="set-field full"><label>颜色</label><input type="color" id="nsColor" value="#5b9dff" style="width:64px;height:36px;padding:2px;background:none;border:1px solid var(--border,#333);border-radius:8px;cursor:pointer"></div>
+        </div>`,
+      footer: `<button class="btn ghost" data-act="no">取消</button><button class="btn primary" id="nsGo">创建</button>`,
+      onMount(mask, close) {
+        const nameInput = mask.querySelector('#nsName');
+        nameInput.focus();
+        const create = async () => {
+          const name = nameInput.value.trim();
+          if (!name) { UI.toast('先给学科起个名字', 'info'); nameInput.focus(); return; }
+          const btn = mask.querySelector('#nsGo');
+          btn.disabled = true;
+          try {
+            const r = await api.post('/subjects', { name, color: mask.querySelector('#nsColor').value });
+            const all = await api.get('/subjects');
+            S.subjects = all.subjects;
+            close();
+            await pushContext({ subject_id: r.subject.id });
+            UI.toast(`已添加学科「${r.subject.name}」`, 'ok');
+          } catch (e) {
+            btn.disabled = false;
+            UI.toast(e.message, 'err');
+          }
+        };
+        mask.querySelector('[data-act="no"]').onclick = close;
+        mask.querySelector('#nsGo').onclick = create;
+        nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') create(); });
+      },
+    });
   }
 
   window.Timer = { init, setTimer, paint, renderToday, renderGoal, renderSummary, renderSubjectChips, renderTaskSelect, onEvents, startLoop, remainingNow };

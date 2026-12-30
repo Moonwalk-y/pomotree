@@ -6,10 +6,16 @@
       opt.headers['Content-Type'] = 'application/json';
       opt.body = JSON.stringify(body);
     }
+    // GETs are polled constantly: a hung request must not wedge the UI.
+    // Mutations (e.g. AI note generation) can legitimately take minutes -> no timeout.
+    if (method === 'GET' && typeof AbortSignal !== 'undefined' && AbortSignal.timeout) {
+      opt.signal = AbortSignal.timeout(10000);
+    }
     let r;
     try {
       r = await fetch('/api' + path, opt);
     } catch (e) {
+      if (e && e.name === 'TimeoutError') throw new Error('本地服务响应超时，正在重试');
       throw new Error('无法连接本地服务：' + e.message);
     }
     let j = null;

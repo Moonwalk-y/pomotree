@@ -316,7 +316,7 @@ class APIServer:
                     try:
                         pt_core.obsidian_export(db)
                     except Exception:
-                        pass
+                        traceback.print_exc()
                 tree = db.knowledge_tree()
                 return 200, {"ok": True, "id": nid, "tree": tree, "points": tree["points"], "stats": db.stats()["knowledge"]}
             if tail == "note" and method == "DELETE" and arg:
@@ -326,7 +326,7 @@ class APIServer:
                     try:
                         pt_core.obsidian_export(db)
                     except Exception:
-                        pass
+                        traceback.print_exc()
                 tree = db.knowledge_tree()
                 return 200, {"ok": ok, "tree": tree, "points": tree["points"], "stats": db.stats()["knowledge"]}
 

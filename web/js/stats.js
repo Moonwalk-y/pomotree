@@ -36,7 +36,7 @@
       },
       {
         label: '累计成长', icon: 'tomato', glow: 'var(--violet)', color: 'var(--violet)',
-        value: hours >= 10 ? hours.toFixed(1) : hours.toFixed(1), unit: '小时',
+        value: hours.toFixed(1), unit: '小时',
         sub: `${st.total_pomos} 个番茄 · ${st.knowledge.total} 篇笔记`,
       },
     ];

@@ -17,6 +17,19 @@
     moss:  { name: '流浪地球 · MOSS', next: 'dark', icon: 'moon', tip: '外观：MOSS → 深夜' },
   };
   function normTheme(t) { return THEMES.includes(t) ? t : 'dark'; }
+
+  // ---------------- 完成提示音（三选一） ----------------
+  const SOUND_STYLES = ['harp', 'wood', 'wind'];
+  let chimeAudio = null;
+  function playChime(style, kind) {
+    try {
+      if (chimeAudio) { chimeAudio.pause(); chimeAudio = null; }
+      chimeAudio = new Audio(`assets/chime_${style}${kind ? '_' + kind : ''}.wav`);
+      const p = chimeAudio.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) { /* ignore */ }
+  }
+
   function applyTheme(t) {
     t = normTheme(t);
     document.documentElement.setAttribute('data-theme', t);
@@ -156,11 +169,25 @@
           ${sw('setFloat', '显示悬浮小窗', '', s.float_enabled)}
           ${sw('setKeywordAi', '专注结束后自动用 AI 生成详细笔记', '', s.keyword_ai)}
         </div>
+        <div class="settings-section">完成提示音</div>
+        <div class="sound-pick">
+          <button type="button" class="sp" data-s="harp"><b>竖琴</b><small>柔和拨弦 · 分解和弦</small></button>
+          <button type="button" class="sp" data-s="wood"><b>木琴</b><small>温暖短促 · 木质敲击</small></button>
+          <button type="button" class="sp" data-s="wind"><b>风铃</b><small>空灵轻响 · 带混响</small></button>
+        </div>
+        <div class="sound-try">
+          <span class="desc">点音色可立即试听</span>
+          <button type="button" class="btn ghost sm" id="setSoundTryBreak">▶ 试听「休息结束」铃声</button>
+        </div>
         <div class="settings-section">AI 整理笔记（可选）</div>
         <div class="settings-grid">
           <div class="set-field"><label>接口地址（OpenAI 兼容）</label><input class="input" id="setAiBase" value="${esc(s.ai_base)}"></div>
           <div class="set-field"><label>模型</label><input class="input" id="setAiModel" value="${esc(s.ai_model)}"></div>
           <div class="set-field full"><label>API Key 环境变量名</label><input class="input" id="setAiKey" value="${esc(s.ai_key_env)}"><div class="desc">会读这个环境变量，或 ~/AppData/Local/hermes/.env 里的同名项</div></div>
+          <div class="set-field full">
+            ${sw('setAiThink', '思考模式（仅对阿里 Token Plan / DashScope 端点生效）', '', s.ai_thinking)}
+            <div class="desc">关着更快更省，也不容易把 max_tokens 吃光导致空回复；只有需要强推理时才打开。</div>
+          </div>
         </div>
         <div class="settings-section">Obsidian 联动</div>
         <div class="settings-grid">
@@ -184,6 +211,14 @@
         mask.querySelector('[data-act="no"]').onclick = close;
         mask.querySelector('#setExport').onclick = exportAll;
         mask.querySelectorAll('.theme-pick .tp').forEach((b) => { b.onclick = () => setTheme(b.dataset.t); });
+        let pickedSound = SOUND_STYLES.includes(s.sound_style) ? s.sound_style : 'harp';
+        const soundPick = mask.querySelector('.sound-pick');
+        const markSound = () => soundPick.querySelectorAll('.sp').forEach((b) => b.classList.toggle('active', b.dataset.s === pickedSound));
+        markSound();
+        soundPick.querySelectorAll('.sp').forEach((b) => {
+          b.onclick = () => { pickedSound = b.dataset.s; markSound(); playChime(pickedSound, ''); };
+        });
+        mask.querySelector('#setSoundTryBreak').onclick = () => playChime(pickedSound, 'break');
         mask.querySelector('#setObsSync').onclick = async (ev) => {
           const b = ev.currentTarget;
           const obs = {
@@ -215,9 +250,11 @@
             long_every: num('setEvery'), daily_goal_min: num('setGoal'),
             auto_start_break: chk('setAutoBreak'), auto_start_focus: chk('setAutoFocus'),
             sound: chk('setSound'), notify: chk('setNotify'), hotkey_enabled: chk('setHotkey'), float_enabled: chk('setFloat'),
+            sound_style: pickedSound,
             keyword_ai: chk('setKeywordAi'),
             ai_base: mask.querySelector('#setAiBase').value.trim(), ai_model: mask.querySelector('#setAiModel').value.trim(),
             ai_key_env: mask.querySelector('#setAiKey').value.trim(),
+            ai_thinking: chk('setAiThink'),
             ...obs,
           };
           if (patch.focus_min < 1 || patch.short_min < 1 || patch.long_min < 1) return UI.toast('时长至少 1 分钟', 'err');
@@ -332,24 +369,34 @@
     $('#btnToggle').innerHTML = ic('play');
     $('#btnSkip').innerHTML = ic('skip');
 
-    try {
-      const [st, subs, tasks, goals] = await Promise.all([
-        api.get('/state'), api.get('/subjects'), api.get('/tasks'), api.get('/goals'),
-      ]);
-      S.settings = st.settings;
-      S.today = st.today;
-      S.timer = st.timer;
-      S.evId = st.timer.ev_id;
-      S.dataDir = st.data_dir;
-      S.pendingSummary = st.pending_summary || null;
-      S.subjects = subs.subjects;
-      S.tasks = tasks.tasks;
-      S.goals = goals.goals;
-      S.clockSkew = Date.now() / 1000 - st.server_time;
-    } catch (e) {
-      UI.toast('启动失败：' + e.message, 'err', 6000);
-      return;
+    // the local server may still be starting up: retry a few times before giving up
+    let initial = null;
+    for (let attempt = 1; attempt <= 4 && !initial; attempt++) {
+      try {
+        const [st, subs, tasks, goals] = await Promise.all([
+          api.get('/state'), api.get('/subjects'), api.get('/tasks'), api.get('/goals'),
+        ]);
+        initial = { st, subs, tasks, goals };
+      } catch (e) {
+        if (attempt === 4) {
+          UI.toast('启动失败：' + e.message + '，8 秒后自动重试', 'err', 8000);
+          setTimeout(boot, 8000);
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 1000 * attempt));
+      }
     }
+    const { st, subs, tasks, goals } = initial;
+    S.settings = st.settings;
+    S.today = st.today;
+    S.timer = st.timer;
+    S.evId = st.timer.ev_id;
+    S.dataDir = st.data_dir;
+    S.pendingSummary = st.pending_summary || null;
+    S.subjects = subs.subjects;
+    S.tasks = tasks.tasks;
+    S.goals = goals.goals;
+    S.clockSkew = Date.now() / 1000 - st.server_time;
 
     applyTheme(S.settings.theme);
     $('#btnSettings').onclick = settingsModal;

@@ -14,6 +14,7 @@ import socket
 import sqlite3
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,6 +39,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "auto_start_break": True,
     "auto_start_focus": False,
     "sound": True,
+    "sound_style": "harp",
     "notify": True,
     "float_enabled": True,
     "theme": "dark",
@@ -51,6 +53,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "ai_base": "https://api.deepseek.com",
     "ai_model": "deepseek-chat",
     "ai_key_env": "DEEPSEEK_API_KEY",
+    "ai_thinking": False,
 }
 
 SCHEMA = """
@@ -314,6 +317,8 @@ class DB:
                     v = max(1, min(12, v))
                 if k == "daily_goal_min":
                     v = max(10, min(900, v))
+            elif k == "sound_style":
+                v = v if v in SOUND_STYLES else "harp"
             s[k] = v
         self.kv_set("settings", s)
         return s
@@ -343,6 +348,8 @@ class DB:
         color = patch.get("color") or row["color"]
         if row["name"] == DEFAULT_SUBJECT and name != DEFAULT_SUBJECT:
             raise ValueError("默认分类不能改名")
+        if self.q1("SELECT id FROM subjects WHERE name=? AND id!=?", (name, sid)):
+            raise ValueError("已存在同名分类")
         self.x("UPDATE subjects SET name=?, color=? WHERE id=?", (name, color, sid))
         return self.q1("SELECT * FROM subjects WHERE id=?", (sid,))
 
@@ -352,12 +359,24 @@ class DB:
             return False
         used = self.q1("SELECT COUNT(*) AS n FROM sessions WHERE subject_id=?", (sid,))["n"]
         kp = self.q1("SELECT COUNT(*) AS n FROM knowledge_points WHERE subject_id=?", (sid,))["n"]
-        if not force and (used or kp):
-            raise ValueError("该分类下还有记录或知识点，确认后可强制删除（内容会归入未分类）")
-        self.x("UPDATE sessions SET subject_id=? WHERE subject_id=?", (self.default_subject_id, sid))
+        notes = self.q1("SELECT COUNT(*) AS n FROM topic_notes WHERE subject_id=?", (sid,))["n"]
+        if not force and (used or kp or notes):
+            raise ValueError("该分类下还有记录、知识点或笔记，确认后可强制删除（内容会归入未分类）")
+        default = self.default_subject_id
+        self.x("UPDATE sessions SET subject_id=? WHERE subject_id=?", (default, sid))
         self.x("DELETE FROM knowledge_links WHERE point_id IN (SELECT id FROM knowledge_points WHERE subject_id=?)", (sid,))
         self.x("DELETE FROM knowledge_points WHERE subject_id=?", (sid,))
-        self.x("UPDATE tasks SET subject_id=? WHERE subject_id=?", (self.default_subject_id, sid))
+        self.x("UPDATE tasks SET subject_id=? WHERE subject_id=?", (default, sid))
+        # move topic notes to 未分类; on a name clash keep the more recently updated one
+        for n in self.q("SELECT * FROM topic_notes WHERE subject_id=?", (sid,)):
+            clash = self.q1("SELECT * FROM topic_notes WHERE subject_id=? AND norm=?", (default, n["norm"]))
+            if not clash:
+                self.x("UPDATE topic_notes SET subject_id=? WHERE id=?", (default, n["id"]))
+            elif (n["updated_at"] or "") > (clash["updated_at"] or ""):
+                self.x("DELETE FROM topic_notes WHERE id=?", (clash["id"],))
+                self.x("UPDATE topic_notes SET subject_id=? WHERE id=?", (default, n["id"]))
+            else:
+                self.x("DELETE FROM topic_notes WHERE id=?", (n["id"],))
         self.x("DELETE FROM subjects WHERE id=?", (sid,))
         return True
 
@@ -383,7 +402,7 @@ class DB:
                     pass
         return goals
 
-    def add_goal(self, data: dict) -> dict:
+    def add_goal(self, data: dict) -> int:
         title = (data.get("title") or "").strip()[:80]
         if not title:
             raise ValueError("title required")
@@ -416,8 +435,8 @@ class DB:
                       g.title AS goal_title
                FROM tasks t LEFT JOIN subjects s ON s.id=t.subject_id
                LEFT JOIN goals g ON g.id=t.goal_id
-               ORDER BY t.status='done', (t.status='done' AND t.completed_at IS NULL), t.status='done' ASC,
-                        t.completed_at DESC, (t.due_date IS NULL), t.due_date ASC, t.id DESC""",
+               ORDER BY (t.status='done') ASC, (t.completed_at IS NULL) ASC, t.completed_at DESC,
+                        (t.due_date IS NULL) ASC, t.due_date ASC, t.id DESC""",
             (DEFAULT_SUBJECT, DEFAULT_SUBJECT_COLOR),
         )
         pomos = {r["task_id"]: r for r in self.q(
@@ -432,9 +451,12 @@ class DB:
         title = (data.get("title") or "").strip()[:120]
         if not title:
             raise ValueError("title required")
+        subject_id = data.get("subject_id")
+        if subject_id and not self.q1("SELECT id FROM subjects WHERE id=?", (subject_id,)):
+            subject_id = self.default_subject_id
         return self.x(
             "INSERT INTO tasks(title, subject_id, goal_id, est_pomos, due_date, note, created_at, status) VALUES(?,?,?,?,?,?,?,?)",
-            (title, data.get("subject_id"), data.get("goal_id"), max(1, min(99, int(data.get("est_pomos") or 1))),
+            (title, subject_id, data.get("goal_id"), max(1, min(99, int(data.get("est_pomos") or 1))),
              data.get("due_date") or None, (data.get("note") or "")[:400], now_str(), "open"),
         )
 
@@ -448,10 +470,13 @@ class DB:
             completed_at = now_str()
         elif status != "done":
             completed_at = None
+        subject_id = patch.get("subject_id", row["subject_id"])
+        if subject_id and not self.q1("SELECT id FROM subjects WHERE id=?", (subject_id,)):
+            subject_id = self.default_subject_id
         self.x(
             "UPDATE tasks SET title=?, subject_id=?, goal_id=?, est_pomos=?, status=?, due_date=?, note=?, completed_at=? WHERE id=?",
-            ((patch.get("title") if patch.get("title") is not None else row["title"])[:120] or row["title"],
-             patch.get("subject_id", row["subject_id"]), patch.get("goal_id", row["goal_id"]),
+            ((patch.get("title") if patch.get("title") is not None else row["title"]).strip()[:120] or row["title"],
+             subject_id, patch.get("goal_id", row["goal_id"]),
              int(patch.get("est_pomos", row["est_pomos"]) or 1), status,
              patch.get("due_date", row["due_date"]), patch.get("note", row["note"]), completed_at, tid),
         )
@@ -496,10 +521,15 @@ class DB:
             started_str = now_str(started_ts)
         ended_str = data.get("ended_at") or now_str(started_ts + elapsed)
         subject_id = data.get("subject_id") or self.default_subject_id
+        if not self.q1("SELECT id FROM subjects WHERE id=?", (subject_id,)):
+            subject_id = self.default_subject_id
+        task_id = data.get("task_id")
+        if task_id and not self.q1("SELECT id FROM tasks WHERE id=?", (task_id,)):
+            task_id = None
         sid = self.x(
             "INSERT INTO sessions(date, started_at, ended_at, duration_sec, elapsed_sec, mode, status, subject_id, task_id, note, keywords, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
             (date_of(started_ts), started_str, ended_str, int(data.get("duration_sec") or elapsed), elapsed,
-             "focus", data.get("status") or "completed", subject_id, data.get("task_id"),
+             "focus", data.get("status") or "completed", subject_id, task_id,
              (data.get("note") or ""), (data.get("keywords") or ""), now_str()),
         )
         # NOTE: the note is no longer parsed line-by-line into the tree.
@@ -512,15 +542,30 @@ class DB:
             return False
         note = patch.get("note", row["note"])
         keywords = patch.get("keywords", row.get("keywords") or "")
+        subject_id = patch.get("subject_id", row["subject_id"]) or self.default_subject_id
+        if not self.q1("SELECT id FROM subjects WHERE id=?", (subject_id,)):
+            subject_id = self.default_subject_id
+        task_id = patch.get("task_id", row["task_id"])
+        if task_id and not self.q1("SELECT id FROM tasks WHERE id=?", (task_id,)):
+            task_id = None
+        elapsed = max(0, int(patch.get("elapsed_sec", row["elapsed_sec"]) or row["elapsed_sec"]))
         self.x("UPDATE sessions SET subject_id=?, task_id=?, note=?, keywords=?, elapsed_sec=?, status=? WHERE id=?", (
-            patch.get("subject_id", row["subject_id"]) or self.default_subject_id,
-            patch.get("task_id", row["task_id"]),
-            note,
-            keywords,
-            int(patch.get("elapsed_sec", row["elapsed_sec"]) or row["elapsed_sec"]),
+            subject_id, task_id, note, keywords, elapsed,
             patch.get("status", row["status"]),
             sid,
         ))
+        if subject_id != (row["subject_id"] or self.default_subject_id):
+            # notes derived from this session follow it to the new subject (clash: keep newer)
+            for n in self.q("SELECT * FROM topic_notes WHERE session_id=?", (sid,)):
+                clash = self.q1("SELECT * FROM topic_notes WHERE subject_id=? AND norm=? AND id!=?",
+                                (subject_id, n["norm"], n["id"]))
+                if not clash:
+                    self.x("UPDATE topic_notes SET subject_id=? WHERE id=?", (subject_id, n["id"]))
+                elif (n["updated_at"] or "") > (clash["updated_at"] or ""):
+                    self.x("DELETE FROM topic_notes WHERE id=?", (clash["id"],))
+                    self.x("UPDATE topic_notes SET subject_id=? WHERE id=?", (subject_id, n["id"]))
+                else:
+                    self.x("DELETE FROM topic_notes WHERE id=?", (n["id"],))
         if (note or "").strip() != (row["note"] or "").strip():
             # study content changed -> its AI note is stale, let it be generated again
             self.x("UPDATE sessions SET ai_state='', ai_error='' WHERE id=?", (sid,))
@@ -528,6 +573,9 @@ class DB:
 
     def delete_session(self, sid: int) -> bool:
         self.x("DELETE FROM knowledge_links WHERE session_id=?", (sid,))
+        # derived notes go with the record; manually edited notes survive (unlink only)
+        self.x("DELETE FROM topic_notes WHERE session_id=? AND source IN ('ai','raw')", (sid,))
+        self.x("UPDATE topic_notes SET session_id=NULL WHERE session_id=?", (sid,))
         self.x("DELETE FROM sessions WHERE id=?", (sid,))
         self.x("DELETE FROM knowledge_points WHERE source='note' AND id NOT IN (SELECT point_id FROM knowledge_links)")
         return True
@@ -698,6 +746,7 @@ class DB:
         day_pomos: dict[str, int] = defaultdict(int)
         subj_sec: dict[int, int] = defaultdict(int)
         subj_week: dict[int, int] = defaultdict(int)
+        subj_today: dict[int, int] = defaultdict(int)
         week_sec = prev_week_sec = 0
         total_sec = total_pomos = 0
         for r in rows:
@@ -707,6 +756,8 @@ class DB:
             if r["status"] == "completed":
                 day_pomos[d] += 1
             subj_sec[r["subject_id"] or self.default_subject_id] += sec
+            if d == ts:
+                subj_today[r["subject_id"] or self.default_subject_id] += sec
             if d in week_dates:
                 week_sec += sec
                 subj_week[r["subject_id"] or self.default_subject_id] += sec
@@ -751,7 +802,7 @@ class DB:
                 continue
             subjects.append({
                 "id": sid, "name": s["name"], "color": s["color"], "sec": sec,
-                "today_sec": sum(int(r["elapsed_sec"] or 0) for r in rows if (r["subject_id"] or self.default_subject_id) == sid and r["date"] == ts),
+                "today_sec": subj_today.get(sid, 0),
                 "week_sec": subj_week.get(sid, 0),
                 "share": round(sec / total_sec, 4) if total_sec else 0,
             })
@@ -805,11 +856,21 @@ class DB:
 # Timer engine
 # ---------------------------------------------------------------------------
 
-def _play_sound(kind: str) -> None:
+SOUND_STYLES = ("harp", "wood", "wind")          # 竖琴 / 木琴 / 风铃
+
+
+def sound_file(kind: str, style: str = "harp") -> str:
+    """提示音文件名（web/assets 下）：chime_<style>.wav / chime_<style>_break.wav。"""
+    st = style if style in SOUND_STYLES else "harp"
+    return f"chime_{st}_break.wav" if kind == "break" else f"chime_{st}.wav"
+
+
+def _play_sound(kind: str, style: str = "harp") -> None:
     try:
         import winsound  # type: ignore
-        name = "chime_break.wav" if kind == "break" else "chime.wav"
-        path = os.path.join(APP_DIR, "web", "assets", name)
+        path = os.path.join(APP_DIR, "web", "assets", sound_file(kind, style))
+        if not os.path.exists(path):
+            path = os.path.join(APP_DIR, "web", "assets", "chime.wav")
         if os.path.exists(path):
             winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
     except Exception:
@@ -880,7 +941,7 @@ class TimerEngine:
             if status == "running" and self.end_at:
                 if self.end_at <= time.time():
                     # finished while app was closed -> record it, then settle on next phase
-                    self._finish_phase(silent=True, ended_at=self.end_at)
+                    self._finish_phase(ended_at=self.end_at)
                 else:
                     self.status = "running"
             elif status == "paused":
@@ -889,9 +950,12 @@ class TimerEngine:
                 self.status = "idle"
                 self.remaining = float(self.duration)
         except Exception:
+            traceback.print_exc()
             self.mode, self.status = "focus", "idle"
             self.duration = self._dur("focus")
             self.remaining = float(self.duration)
+            self.end_at = None
+            self.phase_started = None
 
     # -- queries -----------------------------------------------------------
     def elapsed(self) -> float:
@@ -934,28 +998,21 @@ class TimerEngine:
         self.end_at = now + max(1.0, self.remaining)
         self.phase_started = now
 
-    def _finish_phase(self, silent: bool = False, ended_at: Optional[float] = None) -> None:
+    def _finish_phase(self, ended_at: Optional[float] = None) -> None:
         """Called when a phase completes on its own (timer hit zero)."""
         now = ended_at or time.time()
         old_mode = self.mode
+        finished_duration = self.duration
         session_id = None
         if old_mode == "focus":
             started = self.phase_started or (now - self.duration)
-            if not silent:
-                session_id = self.db.add_session({
-                    "started_ts": started, "ended_at": now_str(now), "duration_sec": self.duration,
-                    "elapsed_sec": self.duration, "status": "completed",
-                    "subject_id": self.ctx.get("subject_id"), "task_id": self.ctx.get("task_id"),
-                    "note": self.ctx.get("note") or "",
-                })
-            else:
-                # app was closed: still record the finished pomodoro
-                session_id = self.db.add_session({
-                    "started_ts": started, "ended_at": now_str(now), "duration_sec": self.duration,
-                    "elapsed_sec": self.duration, "status": "completed",
-                    "subject_id": self.ctx.get("subject_id"), "task_id": self.ctx.get("task_id"),
-                    "note": self.ctx.get("note") or "",
-                })
+            # record the finished pomodoro (also when it ended while the app was closed)
+            session_id = self.db.add_session({
+                "started_ts": started, "ended_at": now_str(now), "duration_sec": self.duration,
+                "elapsed_sec": self.duration, "status": "completed",
+                "subject_id": self.ctx.get("subject_id"), "task_id": self.ctx.get("task_id"),
+                "note": self.ctx.get("note") or "",
+            })
             # the note belonged to *this* pomodoro; start the next one with a clean sheet
             # (subject / task stay, so consecutive pomodoros keep their context)
             self.ctx["note"] = ""
@@ -975,10 +1032,14 @@ class TimerEngine:
         auto = self.settings["auto_start_break"] if nxt != "focus" else self.settings["auto_start_focus"]
         if auto:
             self._begin_running(now)
-        if not silent:
-            self._emit("phase_done", finished=old_mode, next=nxt, auto_started=bool(auto), session_id=session_id)
-            if self.sound_enabled and self.settings.get("sound", True):
-                threading.Thread(target=_play_sound, args=("focus" if old_mode == "focus" else "break",), daemon=True).start()
+        self._emit("phase_done", finished=old_mode, next=nxt, auto_started=bool(auto),
+                   session_id=session_id, duration=finished_duration)
+        if self.sound_enabled and self.settings.get("sound", True):
+            threading.Thread(
+                target=_play_sound,
+                args=("focus" if old_mode == "focus" else "break",
+                      self.settings.get("sound_style", "harp")),
+                daemon=True).start()
         if old_mode == "focus" and session_id:
             autogen_session_notes(self.db, session_id)      # 学习内容 -> AI 详细笔记（后台）
         self._persist()
@@ -991,7 +1052,7 @@ class TimerEngine:
                     if self.status == "running" and self.end_at and time.time() >= self.end_at:
                         self._finish_phase()
             except Exception:
-                pass
+                traceback.print_exc()
 
     # -- commands ----------------------------------------------------------
     def start(self) -> dict:
@@ -1092,15 +1153,21 @@ class TimerEngine:
         with self.lock:
             subj = patch.get("subject_id", self.ctx.get("subject_id"))
             if subj is not None:
-                row = self.db.q1("SELECT id FROM subjects WHERE id=?", (int(subj),))
+                try:
+                    row = self.db.q1("SELECT id FROM subjects WHERE id=?", (int(subj),))
+                except (TypeError, ValueError):
+                    row = None
                 self.ctx["subject_id"] = row["id"] if row else self.db.default_subject_id
             if "task_id" in patch:
                 tid = patch.get("task_id")
-                self.ctx["task_id"] = int(tid) if tid else None
-                if self.ctx["task_id"]:
-                    t = self.db.q1("SELECT subject_id FROM tasks WHERE id=?", (self.ctx["task_id"],))
-                    if t and t["subject_id"]:
-                        self.ctx["subject_id"] = t["subject_id"]
+                try:
+                    tid = int(tid) if tid else None
+                except (TypeError, ValueError):
+                    tid = None
+                t = self.db.q1("SELECT id, subject_id FROM tasks WHERE id=?", (tid,)) if tid else None
+                self.ctx["task_id"] = t["id"] if t else None
+                if t and t["subject_id"] and self.db.q1("SELECT id FROM subjects WHERE id=?", (t["subject_id"],)):
+                    self.ctx["subject_id"] = t["subject_id"]
             if "note" in patch:
                 self.ctx["note"] = (patch.get("note") or "")[:4000]
             self._persist()
@@ -1167,7 +1234,7 @@ def ai_organize(db: DB, session_ids: list[int], settings: Optional[dict] = None)
         f"笔记：\n{notes}"
     )
     base = (settings.get("ai_base") or "https://api.deepseek.com").rstrip("/")
-    url = base + ("/chat/completions" if base.endswith("/v1") or base.endswith("/v4") else "/chat/completions")
+    url = base + "/chat/completions"
     payload = {
         "model": settings.get("ai_model") or "deepseek-chat",
         "messages": [{"role": "user", "content": prompt}],
@@ -1305,12 +1372,23 @@ def _llm_json(settings: dict, prompt: str, timeout: int = 90, max_tokens: int = 
         "max_tokens": max_tokens,
         "response_format": {"type": "json_object"},
     }
+    # 阿里 DashScope / Token Plan 的 qwen3、deepseek-v4 系列默认开思考：reasoning_content 会把
+    # max_tokens 吃光 → finish_reason=length 且 content 为空（"Expecting value: line 1 column 1"）。
+    # 只对这类端点显式发 enable_thinking，官方 DeepSeek 不认识这个字段就不发。
+    if any(h in base for h in ("token-plan", "dashscope", "maas.aliyuncs.com")):
+        payload["enable_thinking"] = bool(settings.get("ai_thinking", False))
     req = urllib.request.Request(base + "/chat/completions", data=json.dumps(payload).encode("utf-8"),
                                  method="POST", headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        content = data["choices"][0]["message"]["content"]
+        choice = data["choices"][0]
+        content = choice["message"].get("content") or ""
+        if not content.strip():
+            if choice.get("finish_reason") == "length":
+                return None, ("模型把 max_tokens 全用完了、没有输出正文（finish_reason=length）；"
+                              "多为思考模式所致，请关闭思考模式或调高 max_tokens")
+            return None, f"模型返回空内容（finish_reason={choice.get('finish_reason')}）"
         content = re.sub(r"^```(?:json)?|```$", "", content.strip(), flags=re.M).strip()
         # strict=False: models sometimes emit literal newlines/tabs inside JSON strings
         try:
@@ -1451,7 +1529,7 @@ def _save_raw_note(db: DB, sid: int, s: dict, note_text: str, settings: dict) ->
         try:
             obsidian_export(db, settings)
         except Exception:
-            pass
+            traceback.print_exc()
     tree = db.knowledge_tree()
     return {"ok": True, "ai": False, "raw": True, "state": "done", "topics": [topic],
             "keywords": [topic], "added": 1, "tree": tree, "points": tree["points"],
@@ -1539,7 +1617,7 @@ def generate_notes(db: DB, sid: int, settings: Optional[dict] = None) -> dict:
             try:
                 obsidian_export(db, settings)
             except Exception:
-                pass
+                traceback.print_exc()
         tree = db.knowledge_tree()
         return {"ok": True, "ai": True, "state": "done", "topics": saved, "keywords": saved,
                 "added": added, "failed_topics": [e for e in errs if ": " in e][:3],
@@ -1550,7 +1628,7 @@ def generate_notes(db: DB, sid: int, settings: Optional[dict] = None) -> dict:
             db.x("UPDATE sessions SET ai_state='error', ai_error=? WHERE id=?", (msg[:240], sid))
             db.kv_set("notes_job", {"sid": sid, "state": "error", "error": msg[:240], "at": now_str()})
         except Exception:
-            pass
+            traceback.print_exc()
         return {"ok": False, "error": msg}
     finally:
         with _GEN_GUARD:
@@ -1579,14 +1657,14 @@ def autogen_session_notes(db: DB, sid: Optional[int]) -> None:
             return
         threading.Thread(target=lambda: _autogen_worker(db, sid), daemon=True, name=f"pt-notes-{sid}").start()
     except Exception:
-        pass
+        traceback.print_exc()
 
 
 def _autogen_worker(db: DB, sid: int) -> None:
     try:
         generate_notes(db, sid)
     except Exception:
-        pass
+        traceback.print_exc()
 
 
 def _safe_name(name: str) -> str:

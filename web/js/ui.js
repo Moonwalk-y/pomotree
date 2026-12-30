@@ -84,7 +84,10 @@
         <div class="modal-foot">${footer || ''}</div>
       </div></div>`);
     const close = () => { mask.remove(); document.removeEventListener('keydown', onKey); };
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const onKey = (e) => {
+      // stacked modals: Escape only closes the topmost one
+      if (e.key === 'Escape' && host.lastElementChild === mask) close();
+    };
     mask.querySelector('.m-close').onclick = close;
     if (closeOnMask) mask.addEventListener('mousedown', (e) => { if (e.target === mask) close(); });
     document.addEventListener('keydown', onKey);

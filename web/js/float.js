@@ -9,7 +9,6 @@
   let settings = null;
   let evId = 0;
   let pending = null;          // pending_summary from /api/state
-  let lastPendId = null;
 
   let expanded = false;
   let appliedH = null;
@@ -151,12 +150,11 @@
     const p = pending;
     if (!p) {
       if (Date.now() < pendHoldUntil) return;          // let "已生成 …" stay readable
-      if (!blk.hidden) { blk.hidden = true; lastPendId = null; applyWindowHeight(); }
+      if (!blk.hidden) { blk.hidden = true; applyWindowHeight(); }
       return;
     }
     if (blk.hidden) blk.hidden = false;
     const st = p.ai_state || '';
-    lastPendId = `${p.id}:${st}`;
     const mins = Math.round((p.elapsed_sec || 0) / 60);
     $('#pendMeta').textContent = `${mins} 分钟 · ${p.subject_name || ''}${p.task_title ? ' · ' + p.task_title : ''}`;
     const preview = (p.note || '').replace(/\s+/g, ' ').trim();
