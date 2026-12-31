@@ -132,10 +132,28 @@ class APIServer:
         self.thread: threading.Thread | None = None
 
     # ---- lifecycle --------------------------------------------------------
+    def _write_port_file(self) -> None:
+        """Let local AI agents discover this instance: <data dir>/server.json.
+
+        The desktop app binds port 0 (random) and may run without a console
+        (pythonw), so the port is not observable otherwise. Agents read this
+        file, then confirm with GET /api/ping (pid may be stale after a crash).
+        """
+        try:
+            info = {"app": "pomotree", "port": self.port, "pid": os.getpid(),
+                    "base": f"http://127.0.0.1:{self.port}",
+                    "started_at": time.time(), "db": self.db.path}
+            p = os.path.join(os.path.dirname(os.path.abspath(self.db.path)), "server.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(info, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass  # discovery is best-effort; never block startup
+
     def start(self) -> int:
         self.thread = threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.2},
                                        daemon=True, name="pomotree-http")
         self.thread.start()
+        self._write_port_file()
         return self.port
 
     def stop(self) -> None:
@@ -419,6 +437,7 @@ def run_standalone(argv: list[str]) -> None:
             print(pt_core.seed_demo(db), flush=True)
     engine = TimerEngine(db)
     srv = APIServer(db, engine, port=args.port)
+    srv._write_port_file()
     print(f"PomoTree server: http://127.0.0.1:{srv.port}/  (db={db.path})", flush=True)
     srv.httpd.serve_forever()
 
