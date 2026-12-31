@@ -226,6 +226,11 @@ class APIServer:
         if head == "stats" and method == "GET":
             return 200, db.stats()
 
+        # ---------- focus report (M1) ----------
+        if head == "focus" and tail == "report" and method == "GET":
+            sid = int(q1("session_id", "0") or 0)
+            return 200, {"report": db.get_focus_report(sid)}
+
         # ---------- sessions ----------
         if head == "sessions":
             # /api/sessions/<id>/notes           -> generate detailed notes from the session's 学习内容

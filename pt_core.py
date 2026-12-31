@@ -21,6 +21,8 @@ import urllib.request
 from collections import defaultdict
 from typing import Any, Optional
 
+import pt_focus
+
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("POMOTREE_DATA") or os.path.join(APP_DIR, "data")
 DB_PATH = os.path.join(DATA_DIR, "pomotree.db")
@@ -54,6 +56,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "ai_model": "deepseek-chat",
     "ai_key_env": "DEEPSEEK_API_KEY",
     "ai_thinking": False,
+    "focus_monitor": False,
+    "focus_poll_sec": 5,
 }
 
 SCHEMA = """
@@ -135,6 +139,16 @@ CREATE TABLE IF NOT EXISTS topic_notes (
     UNIQUE(subject_id, norm)
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_date ON sessions(date);
+CREATE TABLE IF NOT EXISTS focus_reports (
+    session_id INTEGER PRIMARY KEY,
+    on_task_pct REAL DEFAULT 0,
+    score INTEGER DEFAULT 0,
+    drift_count INTEGER DEFAULT 0,
+    tracked_sec INTEGER DEFAULT 0,
+    duration_sec INTEGER DEFAULT 0,
+    report_json TEXT DEFAULT '',
+    created_at TEXT
+);
 """
 
 
@@ -317,6 +331,8 @@ class DB:
                     v = max(1, min(12, v))
                 if k == "daily_goal_min":
                     v = max(10, min(900, v))
+                if k == "focus_poll_sec":
+                    v = max(2, min(60, v))
             elif k == "sound_style":
                 v = v if v in SOUND_STYLES else "harp"
             s[k] = v
@@ -576,9 +592,36 @@ class DB:
         # derived notes go with the record; manually edited notes survive (unlink only)
         self.x("DELETE FROM topic_notes WHERE session_id=? AND source IN ('ai','raw')", (sid,))
         self.x("UPDATE topic_notes SET session_id=NULL WHERE session_id=?", (sid,))
+        self.x("DELETE FROM focus_reports WHERE session_id=?", (sid,))
         self.x("DELETE FROM sessions WHERE id=?", (sid,))
         self.x("DELETE FROM knowledge_points WHERE source='note' AND id NOT IN (SELECT point_id FROM knowledge_links)")
         return True
+
+    # -- focus reports (M1: foreground-window attention report) ------------
+    def save_focus_report(self, session_id: int, report: dict) -> None:
+        self.x(
+            "INSERT INTO focus_reports(session_id, on_task_pct, score, drift_count, tracked_sec, duration_sec, report_json, created_at) "
+            "VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(session_id) DO UPDATE SET "
+            "on_task_pct=excluded.on_task_pct, score=excluded.score, drift_count=excluded.drift_count, "
+            "tracked_sec=excluded.tracked_sec, duration_sec=excluded.duration_sec, "
+            "report_json=excluded.report_json, created_at=excluded.created_at",
+            (session_id, report.get("on_task_pct", 0), report.get("score", 0), report.get("drift_count", 0),
+             report.get("tracked_sec", 0), report.get("duration_sec", 0),
+             json.dumps(report, ensure_ascii=False), now_str()),
+        )
+
+    def get_focus_report(self, session_id: int) -> Optional[dict]:
+        row = self.q1("SELECT * FROM focus_reports WHERE session_id=?", (session_id,))
+        if not row:
+            return None
+        try:
+            data = json.loads(row["report_json"] or "{}")
+        except Exception:
+            data = {}
+        if not isinstance(data, dict):
+            data = {}
+        data["session_id"] = session_id
+        return data
 
     # -- knowledge ---------------------------------------------------------
     def _subject_of_session(self, s: dict) -> int:
@@ -725,12 +768,19 @@ class DB:
         'done' / 'skipped' hide the card.
         """
         since = (_today() - _dt.timedelta(days=1)).isoformat()
-        return self.q1(
+        row = self.q1(
             self.SESSION_SELECT + " WHERE s.status IN ('completed','partial') AND trim(COALESCE(s.note,'')) != '' "
             "AND COALESCE(s.ai_state,'') IN ('','running','error') "
             "AND s.elapsed_sec >= 120 AND s.date >= ? ORDER BY s.started_at DESC LIMIT 1",
             self.SESSION_ARGS + (since,),
         )
+        if row:
+            fr = self.q1("SELECT score, on_task_pct, drift_count FROM focus_reports WHERE session_id=?", (row["id"],))
+            if fr:
+                row["focus_score"] = fr["score"]
+                row["focus_on_task_pct"] = fr["on_task_pct"]
+                row["focus_drift_count"] = fr["drift_count"]
+        return row
 
     # -- stats -------------------------------------------------------------
     def stats(self) -> dict:
@@ -884,7 +934,7 @@ class TimerEngine:
     status : idle | running | paused
     """
 
-    def __init__(self, db: DB, sound: bool = True):
+    def __init__(self, db: DB, sound: bool = True, sampler=None):
         self.db = db
         self.lock = threading.RLock()
         self.sound_enabled = sound
@@ -899,10 +949,19 @@ class TimerEngine:
         self.ctx: dict[str, Any] = {"subject_id": self.db.default_subject_id, "task_id": None, "note": ""}
         self.events: list[dict] = []
         self._ev_id = 0
+        self.focus = pt_focus.FocusMonitor(sampler)
         self._restore()
         threading.Thread(target=self._loop, daemon=True, name="pomotree-timer").start()
 
     # -- helpers -----------------------------------------------------------
+    def _focus_ctx(self) -> dict:
+        ctx = dict(self.ctx)
+        sub = self.db.q1("SELECT name FROM subjects WHERE id=?", (ctx.get("subject_id"),))
+        ctx["subject_name"] = sub["name"] if sub else ""
+        t = self.db.q1("SELECT title FROM tasks WHERE id=?", (ctx.get("task_id"),)) if ctx.get("task_id") else None
+        ctx["task_title"] = t["title"] if t else ""
+        return ctx
+
     def _dur(self, mode: str) -> int:
         s = self.settings
         if mode == "short":
@@ -944,6 +1003,8 @@ class TimerEngine:
                     self._finish_phase(ended_at=self.end_at)
                 else:
                     self.status = "running"
+                    if self.mode == "focus":
+                        self.focus.start_phase(self.phase_started, self.ctx)
             elif status == "paused":
                 self.status = "paused"
             else:
@@ -985,6 +1046,7 @@ class TimerEngine:
                 "ctx": dict(self.ctx),
                 "ev_id": self._ev_id,
                 "server_time": now,
+                "monitoring": bool(self.settings.get("focus_monitor")) and self.focus.sampler is not None and self.mode == "focus" and self.status == "running",
             }
 
     def events_since(self, ev_id: int) -> list[dict]:
@@ -1013,6 +1075,13 @@ class TimerEngine:
                 "subject_id": self.ctx.get("subject_id"), "task_id": self.ctx.get("task_id"),
                 "note": self.ctx.get("note") or "",
             })
+            if self.focus.sample_count:
+                rep = self.focus.finalize(finished_duration, self._focus_ctx(), started, now,
+                                          int(self.settings.get("focus_poll_sec", 5)))
+                if rep is not None:
+                    self.db.save_focus_report(session_id, rep)
+            else:
+                self.focus.discard()
             # the note belonged to *this* pomodoro; start the next one with a clean sheet
             # (subject / task stay, so consecutive pomodoros keep their context)
             self.ctx["note"] = ""
@@ -1032,6 +1101,8 @@ class TimerEngine:
         auto = self.settings["auto_start_break"] if nxt != "focus" else self.settings["auto_start_focus"]
         if auto:
             self._begin_running(now)
+            if self.mode == "focus":
+                self.focus.start_phase(self.phase_started, self.ctx)
         self._emit("phase_done", finished=old_mode, next=nxt, auto_started=bool(auto),
                    session_id=session_id, duration=finished_duration)
         if self.sound_enabled and self.settings.get("sound", True):
@@ -1049,14 +1120,19 @@ class TimerEngine:
             time.sleep(0.2)
             try:
                 with self.lock:
-                    if self.status == "running" and self.end_at and time.time() >= self.end_at:
-                        self._finish_phase()
+                    now = time.time()
+                    if self.status == "running" and self.end_at and now >= self.end_at:
+                        self._finish_phase(now)
+                    if (self.status == "running" and self.mode == "focus"
+                            and self.settings.get("focus_monitor")):
+                        self.focus.tick(now, self.settings.get("focus_poll_sec", 5), self.ctx)
             except Exception:
                 traceback.print_exc()
 
     # -- commands ----------------------------------------------------------
     def start(self) -> dict:
         with self.lock:
+            was_paused = self.status == "paused"
             if self.status == "idle":
                 self.remaining = float(self.duration)
                 self._begin_running()
@@ -1064,6 +1140,13 @@ class TimerEngine:
             elif self.status == "paused":
                 self._begin_running()
                 self._emit("resumed", mode=self.mode)
+            if self.mode == "focus" and self.status == "running":
+                # 续跑（暂停后恢复）保留已采样本；全新开始才清空重采。
+                # _begin_running 会把 phase_started 重置为 now，不能用它区分新阶段/续跑。
+                if was_paused:
+                    self.focus.resume(self.phase_started, self.ctx)
+                else:
+                    self.focus.start_phase(self.phase_started, self.ctx)
             self._persist()
             return self.state()
 
@@ -1073,6 +1156,7 @@ class TimerEngine:
                 self.remaining = max(0.0, self.end_at - time.time())
                 self.end_at = None
                 self.status = "paused"
+                self.focus.pause()
                 self._emit("paused", mode=self.mode)
             self._persist()
             return self.state()
@@ -1094,10 +1178,18 @@ class TimerEngine:
                 "note": self.ctx.get("note") or "",
             })
             self.ctx["note"] = ""
+            if self.focus.sample_count:
+                rep = self.focus.finalize(el, self._focus_ctx(), started, time.time(),
+                                          int(self.settings.get("focus_poll_sec", 5)))
+                if rep is not None:
+                    self.db.save_focus_report(sid, rep)
+            else:
+                self.focus.discard()
             autogen_session_notes(self.db, sid)
             return sid
         if self.mode == "focus":
             self.ctx["note"] = ""
+            self.focus.discard()
         return None
 
     def abandon(self) -> dict:

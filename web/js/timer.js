@@ -46,6 +46,9 @@
     pill.classList.toggle('running', t.status === 'running');
     $('#modeLabel').textContent = modeLabel(t);
 
+    const mb = $('#monitorBadge');
+    if (mb) mb.hidden = !t.monitoring;
+
     // cycle dots (rebuild only when they actually change)
     const le = Math.max(1, t.long_every || 4);
     const done = (t.cycle > 0 && t.cycle % le === 0) ? le : t.cycle % le;
@@ -287,6 +290,7 @@
         <select class="select sum-subj" id="sumSubj" title="记到哪个学科">${S.subjects.map((x) => `<option value="${x.id}"${x.id === p.subject_id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
       </div>
       <div class="sum-note">${esc(note.slice(0, 160))}${note.length > 160 ? '…' : ''}</div>
+      ${p.focus_score != null ? `<div class="sum-focus">专注度 <b>${p.focus_score}</b>/100 · 相关 ${p.focus_on_task_pct}% · 离题 ${p.focus_drift_count} 次<button class="btn ghost sm" id="sumFocus">查看报告</button></div>` : ''}
       <div class="sum-row">
         <div class="sum-hint" id="sumHint">${running ? (reading ? '马上就好' : '通常半分钟到两分钟，好了会提示') : failed ? esc((p.ai_error || '生成失败').slice(0, 90)) : (reading ? '阅读/读书类不调用 AI，原笔记整理后直接存进知识树' : '点「生成笔记」用这段学习内容生成详细笔记')}</div>
         <button class="btn ${failed ? 'primary' : 'ghost'} sm" id="sumGo"${running ? ' disabled' : ''}>${running ? '生成中…' : failed ? '↻ 重试' : (reading ? '✦ 保存原笔记' : '✦ 生成笔记')}</button>
@@ -306,6 +310,8 @@
       } catch (e) { UI.toast(e.message, 'err'); }
     };
     host.querySelector('#sumGo').onclick = runSummaryGen;
+    const sf = host.querySelector('#sumFocus');
+    if (sf) sf.onclick = () => openFocusReport(p.id);
   }
 
   async function dismissSummary() {
@@ -363,7 +369,7 @@
             <div class="hint" id="smAiHint" style="margin-top:6px">${esc(hint())}</div>
           </div>
         </div>`,
-      footer: `<button class="btn ghost" id="smObs">在 Obsidian 打开当天日志</button><span style="flex:1"></span><button class="btn ghost" data-act="no">关闭</button><button class="btn ghost" data-act="ok">保存</button><button class="btn ai" id="smExpand">${UI.isReading(s.subject_name || '') ? '✦ 保存原笔记' : '✦ 生成笔记'}</button>`,
+      footer: `<button class="btn ghost" id="smObs">在 Obsidian 打开当天日志</button><button class="btn ghost" id="smFocus">专注度报告</button><span style="flex:1"></span><button class="btn ghost" data-act="no">关闭</button><button class="btn ghost" data-act="ok">保存</button><button class="btn ai" id="smExpand">${UI.isReading(s.subject_name || '') ? '✦ 保存原笔记' : '✦ 生成笔记'}</button>`,
       onMount(mask, close) {
         const saveNote = async () => {
           await api.patch(`/sessions/${s.id}`, {
@@ -409,8 +415,52 @@
             if (!r.ok) UI.toast('没能打开 Obsidian：先在设置里填对仓库路径并同步一次', 'err', 3600);
           } catch (e) { UI.toast(e.message, 'err'); }
         };
+        mask.querySelector('#smFocus').onclick = () => openFocusReport(s.id);
       },
     });
+  }
+
+  // ---------- focus report (M1) ----------
+  function focusReportModal(rep) {
+    if (!rep) { UI.toast('这次专注没有屏幕记录（可能未开启「专注度监控」）', 'info', 3200); return; }
+    const cats = rep.categories || {};
+    const total = rep.tracked_sec || 0;
+    const pct = (n) => total ? Math.round((n || 0) / total * 100) : 0;
+    const catLabel = { study: '学习', drift: '离题', privacy: '聊天', other: '其他' };
+    const apps = (rep.apps || []).slice(0, 12).map((a) =>
+      `<tr><td>${esc(a.app)}</td><td>${esc(catLabel[a.category] || a.category)}</td><td>${mmss(a.sec || 0)}</td><td>${pct(a.sec)}%</td></tr>`).join('');
+    const drifts = (rep.drifts || []).map((d) =>
+      `<li><b>${esc(d.app)}</b> · ${mmss(d.sec || 0)}${d.title_sample ? ' · ' + esc(d.title_sample) : ''}</li>`).join('')
+      || '<li>没有离题，全程在线 👍</li>';
+    const sugg = (rep.suggestions || []).map((x) => `<li>${esc(x)}</li>`).join('');
+    const bars = [['study', '学习'], ['drift', '离题'], ['privacy', '聊天'], ['other', '其他']].map(([k, lab]) =>
+      `<div class="fr-bar"><span>${lab}</span><div class="fr-track"><i class="fr-${k}" style="width:${pct(cats[k])}%"></i></div><b>${pct(cats[k])}%</b></div>`).join('');
+    UI.openModal({
+      title: '专注度报告', width: 560,
+      body: `
+        <div class="fr-score">
+          <div class="fr-num">${rep.score || 0}<span>/100</span></div>
+          <div class="fr-sub">任务相关 ${rep.on_task_pct || 0}% · 离题 ${rep.drift_count || 0} 次 · 追踪 ${mmss(total)} / ${mmss(rep.duration_sec || 0)}</div>
+        </div>
+        <div class="fr-bars">${bars}</div>
+        <div class="settings-section">离题片段</div>
+        <ul class="fr-list">${drifts}</ul>
+        <div class="settings-section">应用用时</div>
+        <table class="fr-table"><thead><tr><th>应用</th><th>类别</th><th>用时</th><th>占比</th></tr></thead>
+          <tbody>${apps || '<tr><td colspan="4">无记录</td></tr>'}</tbody></table>
+        <div class="settings-section">建议</div>
+        <ul class="fr-list">${sugg}</ul>
+        <div class="hint" style="margin-top:12px">报告只存在本机数据库，不含截图、不上传。窗口标题仅用于判断是否离题。</div>`,
+      footer: `<button class="btn ghost" data-act="no">关闭</button>`,
+      onMount(mask, close) { mask.querySelector('[data-act="no"]').onclick = close; },
+    });
+  }
+
+  async function openFocusReport(sid) {
+    try {
+      const r = await api.get(`/focus/report?session_id=${sid}`);
+      focusReportModal(r.report);
+    } catch (e) { UI.toast(e.message, 'err'); }
   }
 
   // ---------- init ----------
@@ -498,5 +548,5 @@
     });
   }
 
-  window.Timer = { init, setTimer, paint, renderToday, renderGoal, renderSummary, renderSubjectChips, renderTaskSelect, onEvents, startLoop, remainingNow };
+  window.Timer = { init, setTimer, paint, renderToday, renderGoal, renderSummary, renderSubjectChips, renderTaskSelect, onEvents, startLoop, remainingNow, openFocusReport };
 })();

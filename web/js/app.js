@@ -169,6 +169,14 @@
           ${sw('setFloat', '显示悬浮小窗', '', s.float_enabled)}
           ${sw('setKeywordAi', '专注结束后自动用 AI 生成详细笔记', '', s.keyword_ai)}
         </div>
+        <div class="settings-section">专注度监控（实验）</div>
+        <div class="switch-list">
+          ${sw('setFocusMonitor', '专注时记录前台窗口，结束生成专注度报告', '', s.focus_monitor)}
+        </div>
+        <div class="settings-grid">
+          <div class="set-field"><label>采样间隔</label><div class="set-row"><input class="input" type="number" id="setFocusPoll" min="2" max="60" value="${s.focus_poll_sec || 5}"><span>秒</span></div></div>
+          <div class="set-field full"><div class="desc">开启后，专注期间每隔几秒记录一次当前前台窗口（应用名 + 标题），番茄结束生成专注度报告。只在本机分析，不截屏、不上传；微信 / QQ 等隐私窗口只计为「离开」，不记录内容。报告存本机数据库，默认关闭。</div></div>
+        </div>
         <div class="settings-section">完成提示音</div>
         <div class="sound-pick">
           <button type="button" class="sp" data-s="harp"><b>竖琴</b><small>柔和拨弦 · 分解和弦</small></button>
@@ -252,6 +260,7 @@
             sound: chk('setSound'), notify: chk('setNotify'), hotkey_enabled: chk('setHotkey'), float_enabled: chk('setFloat'),
             sound_style: pickedSound,
             keyword_ai: chk('setKeywordAi'),
+            focus_monitor: chk('setFocusMonitor'), focus_poll_sec: num('setFocusPoll'),
             ai_base: mask.querySelector('#setAiBase').value.trim(), ai_model: mask.querySelector('#setAiModel').value.trim(),
             ai_key_env: mask.querySelector('#setAiKey').value.trim(),
             ai_thinking: chk('setAiThink'),

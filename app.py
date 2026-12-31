@@ -15,6 +15,7 @@ import webview
 
 import pt_core
 from pt_core import DB, TimerEngine
+import pt_focus
 from pt_server import APIServer
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -490,7 +491,7 @@ def main(argv=None):
     db = DB(pt_core.DB_PATH)
     if args.demo and not db.q("SELECT 1 FROM sessions LIMIT 1"):
         pt_core.seed_demo(db)
-    engine = TimerEngine(db)
+    engine = TimerEngine(db, sampler=pt_focus.ForegroundSampler())
     srv = APIServer(db, engine, port=args.port)
     srv.start()
 

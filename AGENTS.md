@@ -83,7 +83,7 @@ Base：`http://127.0.0.1:<port>/api`。请求/响应均为 JSON（UTF-8）。无
 
 所有 timer 命令返回 `{"timer": {...}}`。`timer` 字段：
 `mode`(focus/short/long)、`status`(idle/running/paused)、`duration`/`remaining`/`elapsed`（秒）、
-`end_at`、`cycle`、`ctx`、`ev_id`。
+`end_at`、`cycle`、`ctx`、`ev_id`、`monitoring`（专注度监控是否正在采样）。
 
 计时语义：专注自然走完会**自动记录一条 session**（带 ctx 的学科/任务/学习内容），
 并按设置自动进入休息；应用重启时会把到期未结算的番茄补记上。状态以引擎为准，别自己缓存推算。
@@ -113,6 +113,17 @@ Base：`http://127.0.0.1:<port>/api`。请求/响应均为 JSON（UTF-8）。无
 | `DELETE /knowledge/note/<id>` | 删笔记 |
 | `POST /ai/notes` | 批量生成：`{"scope": "today"/"week"/"all"/"session", "session_id": N}`（一次最多 5 条，需配 Key）|
 
+### 专注度监控（M1，实验，默认关闭）
+
+| 端点 | 说明 |
+|---|---|
+| `GET /focus/report?session_id=N` | 取某条专注记录的本地专注度报告 `{"report": {...}}`；无报告返回 `{"report": null}` |
+
+- 开关 `focus_monitor`(false)、采样间隔 `focus_poll_sec`(5，钳制 2–60)。开启后**仅在专注阶段运行中**按间隔读前台窗口的进程名+标题，分类为 学习/离题/聊天(隐私)/其他，番茄结束结算成报告存本地 `focus_reports` 表。
+- `state.timer.monitoring` 反映当前是否正在采样（开监控 + 有采样器 + focus running 才为 true），前端据此显示「监控中」指示器。
+- 报告字段：`score`(0–100)、`on_task_pct`、`drift_count`、`tracked_sec`、`duration_sec`、`categories{study,drift,privacy,other}`、`apps[]`(Top12)、`drifts[]`(离题片段)、`suggestions[]`。完成卡 `pending_summary` 附带 `focus_score/focus_on_task_pct/focus_drift_count`。
+- **隐私底线**：不截屏、不上云、不调模型；微信/QQ 等隐私窗口只计为「离开」，**其标题不落库**（报告只保留「离题」窗口标题用于展示被什么带跑）；报告纯本地，删除记录会级联删报告。
+
 ### 设置与集成
 
 - `GET /settings`、`POST /settings`（部分键即可）。常用键：
@@ -121,6 +132,7 @@ Base：`http://127.0.0.1:<port>/api`。请求/响应均为 JSON（UTF-8）。无
   `sound` `sound_style`(harp/wood/wind) `notify` `theme`(dark/light/moss) `float_enabled`
   `obsidian_vault` `obsidian_folder` `obsidian_auto` `keyword_ai`
   `ai_base` `ai_model` `ai_key_env` `ai_thinking`
+  `focus_monitor`(false) `focus_poll_sec`(5) —— 专注度监控（M1，实验），见上「专注度监控」节
 - AI 笔记（可选）：OpenAI 兼容接口。Key 从环境变量读（键名由 `ai_key_env` 指定，默认 `DEEPSEEK_API_KEY`；
   也支持 `%LOCALAPPDATA%\hermes\.env` / `~/.hermes/.env`）。不配 Key 时番茄钟/记录/统计/手动笔记/阅读类存档照常可用。
 - Obsidian（可选）：`GET /obsidian/status`、`POST /obsidian/export`（全量重写 vault 里本应用自己的三个子目录）、
@@ -155,6 +167,7 @@ POST /timer/start
 5. **悬浮窗是用户自己开关的**（`float_enabled`），不要擅自打开或关闭。
 6. 服务只绑 127.0.0.1，不做端口转发/内网穿透。
 7. 桌面版单实例互斥：重复启动 `app.py` 只会聚焦已有窗口，不是 bug。
+8. **专注度监控（M1）默认关闭**：开启前确认用户知情。它只读前台窗口进程名/标题，**不截屏、不上云、不调模型**；隐私窗口（微信/QQ 等）标题不落库。报告纯本地，不要外发或同步到云端。
 
 ## 验证清单（装完/改完必跑）
 
