@@ -147,9 +147,9 @@
       body: `
         <div class="settings-section">外观</div>
         <div class="theme-pick">
-          <button class="tp${normTheme(s.theme) === 'dark' ? ' active' : ''}" data-t="dark"><i class="sw"></i><span><b>深夜</b><small>墨绿纸感 · 植物图鉴</small></span></button>
+          <button class="tp${normTheme(s.theme) === 'dark' ? ' active' : ''}" data-t="dark"><i class="sw"></i><span><b>深夜</b><small>深夜书房 · 暖台灯</small></span></button>
           <button class="tp${normTheme(s.theme) === 'light' ? ' active' : ''}" data-t="light"><i class="sw"></i><span><b>白天</b><small>瑞士网格 · 印刷海报</small></span></button>
-          <button class="tp${normTheme(s.theme) === 'moss' ? ' active' : ''}" data-t="moss"><i class="sw"></i><span><b>流浪地球 · MOSS</b><small>550W 金属科幻</small></span></button>
+          <button class="tp${normTheme(s.theme) === 'moss' ? ' active' : ''}" data-t="moss"><i class="sw"></i><span><b>流浪地球 · MOSS</b><small>石墨控制台 · 信号红</small></span></button>
         </div>
         <div class="settings-section">番茄钟节奏</div>
         <div class="settings-grid">

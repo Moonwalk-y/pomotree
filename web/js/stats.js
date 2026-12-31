@@ -313,7 +313,7 @@
         <div class="rn-row"><span class="rn-label">有记录的周</span><span class="rn-val">${activeWeeks}<small>/ ${n} 周</small></span></div>
         <div class="rn-row"><span class="rn-label">最佳一周</span><span class="rn-val">${Math.round(best.min)}<small>分钟 · ${best.key ? best.key.slice(5).replace('-', '/') : '—'}</small></span></div>
         <div class="rn-row"><span class="rn-label">最长连续</span><span class="rn-val">${st.best_streak || 0}<small>天</small></span></div>
-        <div class="rn-note">每一圈是一周，从里到外由远及近。弧越长、越粗，那一周学得越多；最近四周有记录时用番茄红标出。</div>`;
+        <div class="rn-note">每一圈是一周，从里到外由远及近。弧越长、越粗，那一周学得越多；最近四周有记录时用主题色标出。</div>`;
     }
   }
 

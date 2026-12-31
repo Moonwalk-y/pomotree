@@ -1288,49 +1288,49 @@ html[data-theme="moss"] .toast { border-radius: 10px; }
    植物图鉴 · 深夜（墨绿黑 / 纸感 / 衬线 / 手绘墨环）
    ========================================================================== */
 html[data-theme="dark"] {
-  --bg: #0c100f;
-  --panel: #161d1a;
-  --panel-2: #1e2723;
-  --panel-grad: linear-gradient(180deg, rgba(244, 234, 214, .045), rgba(244, 234, 214, .008));
-  --card: rgba(244, 234, 214, .032);
-  --card-hover: rgba(244, 234, 214, .06);
-  --line: rgba(236, 224, 200, .10);
-  --line-strong: rgba(236, 224, 200, .20);
-  --text: #f1e9d9;
-  --text-2: #c6beac;
-  --text-3: #9b9382;
-  --accent: #e2543a;
-  --accent-2: #e6a24c;
-  --accent-soft: rgba(226, 84, 58, .14);
-  --accent-line: rgba(226, 84, 58, .52);
-  --green: #7db98d;
-  --blue: #7fa2b8;
-  --violet: #a893c6;
-  --amber: #dca85f;
-  --red: #e05c4c;
-  --ring-track: rgba(240, 230, 210, .075);
-  --chip-bg: rgba(240, 230, 210, .045);
-  --hover-bg: rgba(240, 230, 210, .075);
-  --shadow: inset 0 1px 0 rgba(255, 246, 228, .03), 0 10px 24px rgba(0, 0, 0, .30);
-  --shadow-sm: 0 6px 16px rgba(0, 0, 0, .24);
-  --glow-1: rgba(226, 84, 58, .07);
-  --glow-2: rgba(125, 185, 141, .055);
+  --bg: #120e09;
+  --panel: #1c1610;
+  --panel-2: #241c14;
+  --panel-grad: linear-gradient(180deg, rgba(242, 226, 196, .05), rgba(242, 226, 196, .008));
+  --card: rgba(242, 226, 196, .032);
+  --card-hover: rgba(242, 226, 196, .062);
+  --line: rgba(232, 214, 180, .10);
+  --line-strong: rgba(232, 214, 180, .20);
+  --text: #f0e7d8;
+  --text-2: #d0c4b1;
+  --text-3: #a99b86;
+  --accent: #e8a33d;
+  --accent-2: #f2c069;
+  --accent-soft: rgba(232, 163, 61, .13);
+  --accent-line: rgba(232, 163, 61, .50);
+  --green: #94b890;
+  --blue: #8fa8b8;
+  --violet: #a898b0;
+  --amber: #e8a33d;
+  --red: #d05a45;
+  --ring-track: rgba(240, 228, 200, .08);
+  --chip-bg: rgba(240, 228, 200, .045);
+  --hover-bg: rgba(240, 228, 200, .075);
+  --shadow: inset 0 1px 0 rgba(255, 240, 214, .04), 0 12px 28px rgba(0, 0, 0, .38);
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, .28);
+  --glow-1: rgba(232, 163, 61, .085);
+  --glow-2: rgba(148, 184, 144, .05);
   --radius: 16px;
   --radius-sm: 11px;
   --num: "Cambria", "Constantia", Georgia, var(--serif);
-  --leaf-old: #7d947f;
-  --branch: rgba(220, 210, 186, .52);
-  --ring-cool: rgba(141, 167, 143, .55);
-  --ring-hot: #e2543a;
+  --leaf-old: #8a9a7e;
+  --branch: rgba(226, 208, 170, .50);
+  --ring-cool: rgba(148, 184, 144, .55);
+  --ring-hot: #e8a33d;
 }
 html[data-theme="dark"] body {
-  background: linear-gradient(180deg, #0e1311 0%, #0c100f 60%, #090c0b 100%);
+  background: linear-gradient(180deg, #17120c 0%, #120e09 55%, #0c0906 100%);
 }
 html[data-theme="dark"] body::before {
   background:
-    radial-gradient(900px 480px at 8% -10%, rgba(226, 84, 58, .09), transparent 64%),
-    radial-gradient(760px 460px at 98% 2%, rgba(125, 185, 141, .07), transparent 62%),
-    radial-gradient(600px 600px at 50% 120%, rgba(120, 96, 60, .08), transparent 70%);
+    radial-gradient(120% 105% at 50% 38%, transparent 52%, rgba(5, 3, 1, .42) 100%),
+    radial-gradient(1100px 640px at 50% -14%, rgba(232, 163, 61, .11), transparent 62%),
+    radial-gradient(760px 460px at 50% 118%, rgba(126, 90, 46, .10), transparent 70%);
 }
 /* 纸纹颗粒（铺在最上层，很轻） */
 html[data-theme="dark"] body::after,
@@ -1341,7 +1341,8 @@ html[data-theme="moss"] body::after {
   background-size: 150px 150px;
   opacity: .115;
 }
-html[data-theme="dark"] ::selection { background: rgba(226, 84, 58, .34); }
+html[data-theme="dark"] body::after { opacity: .07; }
+html[data-theme="dark"] ::selection { background: rgba(232, 163, 61, .30); }
 
 /* ---- 标题栏 ---- */
 html[data-theme="dark"] .titlebar {
@@ -1351,8 +1352,8 @@ html[data-theme="dark"] .titlebar {
 }
 html[data-theme="dark"] .brand-mark {
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 46%, #ef6a4d 0 58%, #b93a27 100%);
-  box-shadow: 0 0 0 1px rgba(226, 84, 58, .35), 0 4px 14px rgba(0, 0, 0, .35);
+  background: radial-gradient(circle at 50% 42%, #f2c069 0 56%, #c8862a 100%);
+  box-shadow: 0 0 0 1px rgba(232, 163, 61, .35), 0 4px 14px rgba(0, 0, 0, .4);
   width: 30px; height: 30px;
 }
 html[data-theme="dark"] .brand-mark svg { width: 17px; height: 17px; }
@@ -1375,7 +1376,7 @@ html[data-theme="dark"] .tab.active {
 html[data-theme="dark"] .tab.active::after {
   content: ""; position: absolute; left: 15px; right: 15px; bottom: 0;
   height: 2px; background: var(--accent);
-  box-shadow: 0 0 10px rgba(226, 84, 58, .55);
+  box-shadow: 0 0 10px rgba(232, 163, 61, .45);
 }
 html[data-theme="dark"] .mini-today {
   background: none; border: none; border-right: 1px solid var(--line); border-radius: 0;
@@ -1383,7 +1384,7 @@ html[data-theme="dark"] .mini-today {
   font-family: var(--num); font-size: 13px; color: var(--text-2);
   font-variant-numeric: tabular-nums; letter-spacing: .02em;
 }
-html[data-theme="dark"] .mini-today .dot { background: var(--accent); box-shadow: 0 0 0 2px rgba(226, 84, 58, .18); }
+html[data-theme="dark"] .mini-today .dot { background: var(--accent); box-shadow: 0 0 0 2px rgba(232, 163, 61, .18); }
 html[data-theme="dark"] .win-ctrl { border-left-color: var(--line); }
 
 /* ---- 通用：细线卡片 + 衬线标题 ---- */
@@ -1418,8 +1419,12 @@ html[data-theme="dark"] .field label { letter-spacing: .14em; font-size: 11px; c
 html[data-theme="dark"] .muted { letter-spacing: .02em; }
 html[data-theme="dark"] .btn { border-radius: 9px; letter-spacing: .04em; }
 html[data-theme="dark"] .btn.primary {
-  background: linear-gradient(150deg, #ea6a4e, #cf452e);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .18);
+  background: linear-gradient(150deg, #f0bc63, #d59433);
+  color: #2a1d0c; font-weight: 650;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+html[data-theme="dark"] .btn.primary:hover {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .30);
 }
 html[data-theme="dark"] .btn.ai {
   background: transparent; border-color: var(--line-strong); color: var(--text-2);
@@ -1428,65 +1433,59 @@ html[data-theme="dark"] .btn.ai:hover { border-color: var(--accent-line); color:
 html[data-theme="dark"] .chip { border-radius: 99px; }
 html[data-theme="dark"] .chip.active { background: var(--accent-soft); border-color: var(--accent-line); }
 html[data-theme="dark"] .select, html[data-theme="dark"] .input, html[data-theme="dark"] textarea.input { border-radius: 10px; }
-html[data-theme="dark"] .select option { background: #1a221f; color: #f1e9d9; }
+html[data-theme="dark"] .select option { background: #241c14; color: #f0e7d8; }
 html[data-theme="dark"] .seg { border-radius: 9px; }
 html[data-theme="dark"] .seg button { border-radius: 7px; font-family: var(--serif); letter-spacing: .04em; }
-html[data-theme="dark"] .seg button.active { background: rgba(240, 230, 210, .07); box-shadow: none; }
+html[data-theme="dark"] .seg button.active { background: rgba(240, 228, 200, .07); box-shadow: none; }
 
 /* ---- 专注页 ---- */
 html[data-theme="dark"] .timer-card {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(520px 360px at 50% 44%, rgba(226, 84, 58, .10), transparent 70%),
-    radial-gradient(300px 300px at 84% 88%, rgba(125, 185, 141, .06), transparent 70%),
+    radial-gradient(560px 400px at 50% 38%, rgba(232, 163, 61, .11), transparent 68%),
+    linear-gradient(180deg, rgba(255, 240, 214, .028), transparent 34%),
     var(--panel-grad), var(--panel);
   padding: 24px 30px 26px;
   border-radius: 20px;
 }
 html[data-theme="dark"] .timer-card.break {
   background:
-    radial-gradient(520px 360px at 50% 44%, rgba(125, 185, 141, .11), transparent 70%),
+    radial-gradient(560px 400px at 50% 38%, rgba(148, 184, 144, .10), transparent 68%),
+    linear-gradient(180deg, rgba(255, 240, 214, .028), transparent 34%),
     var(--panel-grad), var(--panel);
 }
-html[data-theme="dark"] .timer-card > *:not(.timer-sprig) { position: relative; z-index: 1; }
-.timer-sprig { display: none; }
-html[data-theme="dark"] .timer-sprig {
-  display: block; position: absolute; left: 6px; top: 58px;
-  width: 220px; height: 220px; z-index: 0; pointer-events: none;
-  opacity: .95;
-}
-.timer-sprig .ts-stem { fill: none; stroke: rgba(214, 203, 178, .42); stroke-width: 1.5; stroke-linecap: round; }
-.timer-sprig .ts-leaf { fill: rgba(125, 185, 141, .18); stroke: rgba(150, 205, 165, .55); stroke-width: 1.2; stroke-linejoin: round; }
+html[data-theme="dark"] .timer-card > * { position: relative; z-index: 1; }
 
 html[data-theme="dark"] .mode-pill {
   background: none; border: none; border-radius: 0; padding: 2px 0;
   font-family: var(--num); font-size: 11px; font-weight: 400;
   letter-spacing: .3em; text-transform: uppercase; color: var(--accent);
 }
-html[data-theme="dark"] .mode-pill .mode-dot { width: 5px; height: 5px; box-shadow: 0 0 0 3px rgba(226, 84, 58, .16); }
+html[data-theme="dark"] .mode-pill .mode-dot { width: 5px; height: 5px; box-shadow: 0 0 0 3px rgba(232, 163, 61, .16); }
 html[data-theme="dark"] .mode-pill.break { color: var(--green); background: none; border: none; }
-html[data-theme="dark"] .mode-pill.break .mode-dot { background: var(--green); box-shadow: 0 0 0 3px rgba(125, 185, 141, .18); }
+html[data-theme="dark"] .mode-pill.break .mode-dot { background: var(--green); box-shadow: 0 0 0 3px rgba(148, 184, 144, .18); }
 
 /* 环：手绘墨环 */
 html[data-theme="dark"] .ring-wrap { width: min(300px, 42vh); margin: 2px 0 2px; }
 .ring-outer { display: none; }
 html[data-theme="dark"] .ring-outer {
-  display: block; fill: none; stroke: rgba(236, 224, 200, .22); stroke-width: 1.1;
-  stroke-dasharray: 96 7 44 9 168 11 64 6; stroke-linecap: round;
+  display: block; fill: none; stroke: rgba(232, 214, 180, .26); stroke-width: 1;
+  stroke-dasharray: 1.1 6.91; stroke-linecap: round;
 }
-html[data-theme="dark"] .ring-ink { filter: url(#inkWobble); }
-html[data-theme="dark"] .ring-track { stroke: rgba(240, 230, 210, .085); stroke-width: 11; }
+html[data-theme="dark"] .ring-ink { filter: none; }
+html[data-theme="dark"] .ring-track { stroke: rgba(240, 228, 200, .085); stroke-width: 10; }
+/* 进度弧：纯色烛光。CSS stroke 优先于属性里的 url() 引用，
+   规避 Chromium 对带滤镜元素缓存 paint server、换渐变引用不重绘的问题（同 MOSS 修法） */
 html[data-theme="dark"] .ring-prog {
-  stroke-width: 12; stroke-linecap: round;
-  filter: drop-shadow(0 0 9px rgba(226, 84, 58, .30));
+  stroke: var(--accent);
+  stroke-width: 10; stroke-linecap: round;
+  filter: drop-shadow(0 0 10px rgba(232, 163, 61, .32));
 }
-html[data-theme="dark"] #ringGrad stop:nth-child(1) { stop-color: #ea7a56; }
-html[data-theme="dark"] #ringGrad stop:nth-child(2) { stop-color: #e2543a; }
-html[data-theme="dark"] #ringGrad stop:nth-child(3) { stop-color: #b93a27; }
-html[data-theme="dark"] #ringGradBreak stop:nth-child(1) { stop-color: #9ccdb0; }
-html[data-theme="dark"] #ringGradBreak stop:nth-child(2) { stop-color: #5c9c8f; }
-html[data-theme="dark"] .timer-card.break .ring-prog { filter: drop-shadow(0 0 9px rgba(125, 185, 141, .30)); }
+html[data-theme="dark"] .timer-card.break .ring-prog {
+  stroke: var(--green);
+  filter: drop-shadow(0 0 10px rgba(148, 184, 144, .30));
+}
 
 html[data-theme="dark"] .ring-center { gap: 10px; }
 html[data-theme="dark"] .ring-center .time {
@@ -1517,15 +1516,17 @@ html[data-theme="dark"] .cycle .cd.cur { border: none; background: none; box-sha
 html[data-theme="dark"] .controls { gap: 26px; margin-top: 12px; }
 html[data-theme="dark"] .ctl.primary {
   width: 62px; height: 62px;
-  background: radial-gradient(circle at 36% 30%, #ee7354, #cd432c 78%);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .22);
+  background: radial-gradient(circle at 36% 30%, #f2c069, #cf8d2e 78%);
+  color: #2a1d0c;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .30);
 }
-html[data-theme="dark"] .ctl.primary:hover { box-shadow: 0 14px 30px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .22); }
+html[data-theme="dark"] .ctl.primary:hover { box-shadow: 0 14px 30px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .32); }
 html[data-theme="dark"] .ctl.ghost { background: transparent; }
 html[data-theme="dark"] .ctl.ghost:hover { background: var(--hover-bg); }
 html[data-theme="dark"] .timer-card.break .ctl.primary {
-  background: radial-gradient(circle at 36% 30%, #8fd0ae, #4d8f80 80%);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .22);
+  background: radial-gradient(circle at 36% 30%, #a9c9a2, #6f9668 80%);
+  color: #1c2418;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .28);
 }
 html[data-theme="dark"] .goal-line { padding-top: 18px; }
 html[data-theme="dark"] .goal-info { font-family: var(--num); font-size: 12px; letter-spacing: .06em; }
@@ -1533,17 +1534,17 @@ html[data-theme="dark"] .goal-info b { font-weight: 400; }
 html[data-theme="dark"] .bar { height: 2px; border-radius: 0; background: var(--line); overflow: visible; }
 html[data-theme="dark"] .bar > i {
   position: relative; height: 2px; border-radius: 0;
-  background: linear-gradient(90deg, rgba(230, 162, 76, .7), var(--accent));
+  background: linear-gradient(90deg, rgba(242, 192, 105, .75), var(--accent));
   box-shadow: none;
 }
 html[data-theme="dark"] .bar > i::after {
   content: ""; position: absolute; right: -2px; top: -2.5px;
   width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
-  box-shadow: 0 0 8px rgba(226, 84, 58, .65);
+  box-shadow: 0 0 8px rgba(232, 163, 61, .6);
 }
 html[data-theme="dark"] .bar.done > i { background: var(--green); }
 html[data-theme="dark"] .bar.zero > i::after { display: none; }
-html[data-theme="dark"] .bar.done > i::after { background: var(--green); box-shadow: 0 0 8px rgba(125, 185, 141, .6); }
+html[data-theme="dark"] .bar.done > i::after { background: var(--green); box-shadow: 0 0 8px rgba(148, 184, 144, .55); }
 
 html[data-theme="dark"] .focus-side { gap: 14px; }
 html[data-theme="dark"] .focus-side.has-summary { gap: 10px; }
@@ -1555,7 +1556,7 @@ html[data-theme="dark"] .today-item .ti-title { font-family: var(--serif); lette
 html[data-theme="dark"] .today-item .ti-time { font-family: var(--num); letter-spacing: .04em; }
 html[data-theme="dark"] .sum-card {
   border-radius: 16px;
-  background: radial-gradient(320px 140px at 0% 0%, rgba(226, 84, 58, .12), transparent 70%), var(--panel-grad), var(--panel);
+  background: radial-gradient(320px 140px at 0% 0%, rgba(232, 163, 61, .12), transparent 70%), var(--panel-grad), var(--panel);
 }
 html[data-theme="dark"] .sum-badge { border-radius: 4px; background: none; padding: 0; border: none; color: var(--accent); letter-spacing: .12em; }
 html[data-theme="dark"] .sum-title { font-family: var(--serif); }
@@ -1608,12 +1609,15 @@ html[data-theme="dark"] .stat .s-sub { font-size: 11.5px; color: var(--text-3); 
 .rn-val small { font-family: var(--serif); font-size: 11px; color: var(--text-3); margin-left: 4px; letter-spacing: .05em; }
 .rn-note { font-size: 11.5px; color: var(--text-3); line-height: 1.7; margin-top: 12px; letter-spacing: .02em; }
 html[data-theme="dark"] .chart-card, html[data-theme="dark"] .heat-card, html[data-theme="dark"] .mile-card { border-radius: 16px; }
-html[data-theme="dark"] #barToday stop:nth-child(1) { stop-color: #e6a24c; }
-html[data-theme="dark"] #barToday stop:nth-child(2) { stop-color: #d4502f; }
-html[data-theme="dark"] #barOther stop:nth-child(1) { stop-color: rgba(226, 140, 90, .5); }
-html[data-theme="dark"] #barOther stop:nth-child(2) { stop-color: rgba(226, 120, 80, .22); }
-html[data-theme="dark"] .heat-cell { border-radius: 3px; }
-html[data-theme="dark"] .heat-cell.l4 { box-shadow: none; }
+html[data-theme="dark"] #barToday stop:nth-child(1) { stop-color: #f2c069; }
+html[data-theme="dark"] #barToday stop:nth-child(2) { stop-color: #d18f2f; }
+html[data-theme="dark"] #barOther stop:nth-child(1) { stop-color: rgba(232, 163, 61, .45); }
+html[data-theme="dark"] #barOther stop:nth-child(2) { stop-color: rgba(232, 163, 61, .18); }
+html[data-theme="dark"] .heat-cell { border-radius: 3px; background: rgba(240, 228, 200, .06); }
+html[data-theme="dark"] .heat-cell.l1 { background: rgba(232, 163, 61, .20); }
+html[data-theme="dark"] .heat-cell.l2 { background: rgba(232, 163, 61, .40); }
+html[data-theme="dark"] .heat-cell.l3 { background: rgba(232, 163, 61, .64); }
+html[data-theme="dark"] .heat-cell.l4 { background: #e8a33d; box-shadow: 0 0 6px rgba(232, 163, 61, .35); }
 html[data-theme="dark"] .ms-ic { border-radius: 50%; }
 html[data-theme="dark"] .rec-row { border-radius: 0; }
 html[data-theme="dark"] .rec-row .r-subj { font-family: var(--serif); }
@@ -1629,14 +1633,14 @@ html[data-theme="dark"] .form-panel { border-radius: 12px; }
 /* ---- 知识树页 ---- */
 html[data-theme="dark"] .k-canvas-card {
   border-radius: 18px;
-  background-color: #101513;
+  background-color: #171208;
   background-image:
-    radial-gradient(rgba(236, 224, 200, .07) 1px, transparent 1px),
-    radial-gradient(600px 400px at 50% 100%, rgba(125, 185, 141, .07), transparent 70%),
-    radial-gradient(500px 360px at 12% 0%, rgba(226, 84, 58, .06), transparent 70%);
+    radial-gradient(rgba(232, 214, 180, .06) 1px, transparent 1px),
+    radial-gradient(680px 460px at 50% -6%, rgba(232, 163, 61, .19), transparent 68%),
+    radial-gradient(520px 380px at 50% 104%, rgba(148, 184, 144, .07), transparent 70%);
   background-size: 24px 24px, auto, auto;
 }
-html[data-theme="dark"] .tree-tools { border-radius: 9px; background: rgba(19, 25, 23, .82); }
+html[data-theme="dark"] .tree-tools { border-radius: 9px; background: rgba(28, 22, 16, .85); }
 html[data-theme="dark"] .tree-tools button { border-radius: 6px; font-family: var(--serif); }
 html[data-theme="dark"] .k-list-card { border-radius: 18px; }
 html[data-theme="dark"] .kl-note {
@@ -1650,7 +1654,7 @@ html[data-theme="dark"] .ks b { font-family: "Cambria", Georgia, var(--serif); f
 html[data-theme="dark"] .search input { border-radius: 8px; background: transparent; }
 html[data-theme="dark"] .note-meta .nm-tag { border-radius: 3px; background: none; padding: 0; letter-spacing: .1em; border: none; color: var(--accent); }
 html[data-theme="dark"] .md-body { color: var(--text-2); font-size: 14px; line-height: 1.9; }
-html[data-theme="dark"] .md-body blockquote { border-radius: 0; background: rgba(244, 234, 214, .04); border-left: 2px solid var(--accent); }
+html[data-theme="dark"] .md-body blockquote { border-radius: 0; background: rgba(242, 226, 196, .04); border-left: 2px solid var(--accent); }
 html[data-theme="dark"] .modal { border-radius: 18px; }
 
 /* 知识树：向上生长的植物图鉴（SVG 类，两种深色主题共用） */
@@ -1674,13 +1678,16 @@ circle.tree-leaf.new { fill: var(--accent); }
 .tree-root-fruit { fill: var(--accent); }
 .tree-root-cap { fill: var(--text-3); }
 .tree-root-label { fill: var(--text); font-family: var(--serif); font-size: 17px; font-weight: 700; letter-spacing: .3em; }
-html[data-theme="dark"] .tree-root-label, html[data-theme="dark"] .tree-subj-label, html[data-theme="dark"] .tree-subj-count, html[data-theme="dark"] .tree-leaf-shadow, html[data-theme="dark"] .leaf-label { paint-order: stroke; stroke: rgba(16, 21, 19, .75); stroke-width: 2.4px; stroke-linejoin: round; }
+html[data-theme="dark"] .tree-root-label, html[data-theme="dark"] .tree-subj-label, html[data-theme="dark"] .tree-subj-count, html[data-theme="dark"] .tree-leaf-shadow, html[data-theme="dark"] .leaf-label { paint-order: stroke; stroke: rgba(18, 14, 9, .78); stroke-width: 2.4px; stroke-linejoin: round; }
 
 /* ---- 设置弹窗 ---- */
 html[data-theme="dark"] .settings-section { font-family: var(--serif); letter-spacing: .16em; }
 html[data-theme="dark"] .theme-pick .tp { border-radius: 10px; }
-html[data-theme="dark"] .theme-pick .tp[data-t="dark"] .sw { background: linear-gradient(145deg, #2b3831, #0c100f); }
+html[data-theme="dark"] .theme-pick .tp[data-t="dark"] .sw { background: linear-gradient(145deg, #2a2014, #120e09); }
 html[data-theme="dark"] .theme-pick .tp b { font-family: var(--serif); letter-spacing: .06em; }
+/* 深夜书房：共享装饰规则的暗色覆盖（ specificity 高于共享规则，顺序无关） */
+html[data-theme="dark"] .cycle .cd.on { filter: drop-shadow(0 0 5px rgba(232, 163, 61, .45)); }
+html[data-theme="dark"] .yr-track.hot { stroke: rgba(232, 163, 61, .16); }
 
 /* leaf-bud cycle: cancel the old dot look in every theme */
 .cycle .cd.on, .cycle .cd.cur, .cycle .cd.cur.on { background: none; border: none; box-shadow: none; }
@@ -1890,7 +1897,6 @@ html[data-theme="light"] .timer-card {
   padding: 26px 32px 24px;
 }
 html[data-theme="light"] .timer-card.break { background: var(--panel); --cc: var(--blue); }
-html[data-theme="light"] .timer-sprig { display: none; }
 html[data-theme="light"] .mode-pill {
   display: inline-flex; align-items: center; gap: 8px;
   background: none; border: none; border-radius: 0; padding: 0;
